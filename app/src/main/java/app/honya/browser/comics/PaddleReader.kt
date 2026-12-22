@@ -32,21 +32,8 @@ import kotlin.math.sqrt
  */
 class PaddleReader(private val assets: AssetManager) {
     private val environment by lazy { OrtEnvironment.getEnvironment().apply { setTelemetry(false) } }
-    private class Networks(val finder: OrtSession, val decoder: OrtSession)
-
-    private var loaded: Networks? = null
-
-    private fun networks() = loaded ?: Networks(open("ppocr/det.onnx"), open("ppocr/rec.onnx")).also { loaded = it }
-
-    /** Frees the models. They load again by themselves when needed. */
-    @Synchronized
-    fun release() {
-        loaded?.run {
-            finder.close()
-            decoder.close()
-        }
-        loaded = null
-    }
+    private val finder by lazy { open("ppocr/det.onnx") }
+    private val decoder by lazy { open("ppocr/rec.onnx") }
 
     /** Index 0 is the "no letter" mark, and a space follows the last character. */
     private val characters by lazy {
@@ -63,7 +50,6 @@ class PaddleReader(private val assets: AssetManager) {
         return environment.createSession(assets.open(name).use { it.readBytes() }, options)
     }
 
-    @Synchronized
     fun read(picture: Bitmap, language: Language): List<TextLine> = find(picture).mapNotNull { quad ->
         val tall = quad.height >= quad.width * 1.5f
         // Only Chinese and Japanese are set in columns. A tall Latin shape is a letter like "I" or "!".
@@ -87,7 +73,7 @@ class PaddleReader(private val assets: AssetManager) {
         val height = max(32, (picture.height * scale / 32).roundToInt() * 32)
         val resized = Bitmap.createScaledBitmap(picture, width, height, true)
         val input = pixelsOf(resized, width, FIND_MEAN, FIND_DEVIATION)
-        val map = run(networks().finder, input, height, width) { floatsOf(it[0]) }
+        val map = run(finder, input, height, width) { floatsOf(it[0]) }
 
         val stretchX = picture.width.toFloat() / width
         val stretchY = picture.height.toFloat() / height
@@ -214,7 +200,7 @@ class PaddleReader(private val assets: AssetManager) {
         line.recycle()
 
         // The reading model was extended to pick the best letter of every step, see tools/prepare_ppocr.py.
-        return run(networks().decoder, input, LINE_HEIGHT, padded) { result ->
+        return run(decoder, input, LINE_HEIGHT, padded) { result ->
             val best = (result[0] as OnnxTensor).longBuffer
             val scores = floatsOf(result[1])
             val text = StringBuilder()

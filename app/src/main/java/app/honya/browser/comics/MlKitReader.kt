@@ -6,7 +6,6 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
-import com.google.mlkit.vision.text.TextRecognizerOptionsInterface
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -15,27 +14,18 @@ import kotlin.math.abs
 
 /** Reads text with Google ML Kit. */
 class MlKitReader {
-    private val open = mutableMapOf<TextRecognizerOptionsInterface, TextRecognizer>()
-
-    /** Frees the models. They load again by themselves when needed. */
-    @Synchronized
-    fun release() {
-        open.values.forEach { it.close() }
-        open.clear()
-    }
+    private val latin by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    private val japanese by lazy { TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build()) }
+    private val chinese by lazy { TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build()) }
 
     suspend fun read(picture: Bitmap, language: Language): List<TextLine> =
         readerFor(language).process(InputImage.fromBitmap(picture, 0)).await()
             .textBlocks.flatMap { it.lines }.flatMap(::toLines)
 
-    @Synchronized
-    private fun readerFor(language: Language): TextRecognizer {
-        val options = when (language) {
-            Language.Japanese -> JAPANESE
-            Language.Chinese -> CHINESE
-            else -> TextRecognizerOptions.DEFAULT_OPTIONS
-        }
-        return open.getOrPut(options) { TextRecognition.getClient(options) }
+    private fun readerFor(language: Language): TextRecognizer = when (language) {
+        Language.Japanese -> japanese
+        Language.Chinese -> chinese
+        else -> latin
     }
 
     private fun toLines(line: Text.Line): List<TextLine> {
@@ -58,10 +48,5 @@ class MlKitReader {
             val area = piece.mapNotNull { it.boundingBox }.map { Box(it.left, it.top, it.right, it.bottom) }.reduce(Box::union)
             TextLine(piece.joinToString(" ") { it.text }, area, line.confidence)
         }
-    }
-
-    private companion object {
-        val JAPANESE = JapaneseTextRecognizerOptions.Builder().build()
-        val CHINESE = ChineseTextRecognizerOptions.Builder().build()
     }
 }

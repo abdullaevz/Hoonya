@@ -11,8 +11,8 @@ android {
         applicationId = "app.honya.browser"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.3.1"
+        versionCode = 4
+        versionName = "0.3.0"
     }
     // The reading engines are large, so every processor type gets its own APK. Phones use arm64-v8a.
     splits {

@@ -38,7 +38,7 @@ class ComicTranslator(
     private val oneAtATime = Mutex()
 
     suspend fun warmUp(language: Language, choice: ReaderChoice) =
-        withContext(Dispatchers.Default) { oneAtATime.withLock { reader.warmUp(language, choice) } }
+        withContext(Dispatchers.Default) { reader.warmUp(language, choice) }
 
     /** Looks at the picture itself: a page in one language often shows comics in another. */
     suspend fun detectLanguage(part: PicturePart, origin: String, choice: ReaderChoice): Detection = withContext(Dispatchers.Default) {
@@ -68,7 +68,6 @@ class ComicTranslator(
     }
 
     private suspend fun work(part: PicturePart, origin: String, from: Language, to: Language, choice: ReaderChoice): List<PlacedPatch> {
-        reader.keepOnly(choice)
         val column = compose(part, origin)
         val painter = BalloonPainter(column.bitmap)
         val started = System.nanoTime()

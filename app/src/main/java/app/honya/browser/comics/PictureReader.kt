@@ -18,12 +18,6 @@ class PictureReader(assets: AssetManager) {
     private val mlKit = MlKitReader()
     private val paddle = PaddleReader(assets)
 
-    /** Lets go of the reader that [choice] does not use, so it does not hold memory for nothing. */
-    fun keepOnly(choice: ReaderChoice) {
-        if (choice == ReaderChoice.MlKit) paddle.release()
-        if (choice == ReaderChoice.Paddle) mlKit.release()
-    }
-
     suspend fun read(picture: Bitmap, language: Language, choice: ReaderChoice): List<TextLine> = when (choice) {
         ReaderChoice.MlKit -> mlKit.read(picture, language)
         ReaderChoice.Paddle -> withContext(Dispatchers.Default) { paddle.read(picture, language) }
