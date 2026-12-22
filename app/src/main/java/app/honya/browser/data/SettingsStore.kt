@@ -1,0 +1,69 @@
+package app.honya.browser.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import app.honya.browser.comics.ReaderChoice
+import app.honya.browser.translate.Direction
+import app.honya.browser.translate.Language
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore by preferencesDataStore("settings")
+
+enum class SearchEngine(val label: String, val prefix: String) {
+    Google("Google", "https://www.google.com/search?q="),
+    DuckDuckGo("DuckDuckGo", "https://duckduckgo.com/?q="),
+    Bing("Bing", "https://www.bing.com/search?q="),
+}
+
+data class Settings(
+    val direction: Direction = Direction(source = null, target = Language.Turkish),
+    val autoTranslate: Boolean = true,
+    val translateComics: Boolean = true,
+    val readerChoice: ReaderChoice = ReaderChoice.Both,
+    val wifiOnly: Boolean = true,
+    val searchEngine: SearchEngine = SearchEngine.Google,
+)
+
+class SettingsStore(context: Context) {
+    private val store = context.applicationContext.dataStore
+
+    val settings = store.data.map { saved ->
+        val default = Settings()
+        Settings(
+            direction = Direction(
+                source = Language.fromTag(saved[SOURCE]),
+                target = Language.fromTag(saved[TARGET]) ?: default.direction.target,
+            ),
+            autoTranslate = saved[AUTO] ?: default.autoTranslate,
+            translateComics = saved[COMICS] ?: default.translateComics,
+            readerChoice = ReaderChoice.entries.firstOrNull { it.name == saved[READER] } ?: default.readerChoice,
+            wifiOnly = saved[WIFI_ONLY] ?: default.wifiOnly,
+            searchEngine = SearchEngine.entries.firstOrNull { it.name == saved[SEARCH] } ?: default.searchEngine,
+        )
+    }
+
+    suspend fun save(settings: Settings) {
+        store.edit {
+            it[SOURCE] = settings.direction.source?.code.orEmpty()
+            it[TARGET] = settings.direction.target.code
+            it[AUTO] = settings.autoTranslate
+            it[COMICS] = settings.translateComics
+            it[READER] = settings.readerChoice.name
+            it[WIFI_ONLY] = settings.wifiOnly
+            it[SEARCH] = settings.searchEngine.name
+        }
+    }
+
+    private companion object {
+        val SOURCE = stringPreferencesKey("source")
+        val TARGET = stringPreferencesKey("target")
+        val AUTO = booleanPreferencesKey("auto_translate")
+        val COMICS = booleanPreferencesKey("translate_comics")
+        val READER = stringPreferencesKey("comic_reader")
+        val WIFI_ONLY = booleanPreferencesKey("wifi_only")
+        val SEARCH = stringPreferencesKey("search_engine")
+    }
+}

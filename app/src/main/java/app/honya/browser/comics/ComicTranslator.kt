@@ -1,0 +1,177 @@
+package app.honya.browser.comics
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.util.Base64
+import android.util.Log
+import android.util.LruCache
+import app.honya.browser.BuildConfig
+import app.honya.browser.translate.Detection
+import app.honya.browser.translate.Language
+import app.honya.browser.translate.LanguageDetector
+import app.honya.browser.translate.PageTranslator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/** Part of a picture on a page, from [top] to [bottom] as shares of its height. */
+data class PicturePart(val url: String, val top: Double, val bottom: Double, val above: String?, val below: String?)
+
+/** A finished patch. The position is a share of the picture's size, so it fits at any zoom. */
+data class PlacedPatch(val x: Double, val y: Double, val width: Double, val height: Double, val png: String)
+
+class ComicTranslator(
+    private val pictures: PictureStore,
+    private val reader: PictureReader,
+    private val translator: PageTranslator,
+    private val detector: LanguageDetector,
+) {
+    private data class Key(val origin: String, val part: PicturePart, val from: Language, val to: Language, val choice: ReaderChoice)
+
+    private val done = LruCache<Key, List<PlacedPatch>>(60)
+    private val oneAtATime = Mutex()
+
+    suspend fun warmUp(language: Language, choice: ReaderChoice) =
+        withContext(Dispatchers.Default) { oneAtATime.withLock { reader.warmUp(language, choice) } }
+
+    /** Looks at the picture itself: a page in one language often shows comics in another. */
+    suspend fun detectLanguage(part: PicturePart, origin: String, choice: ReaderChoice): Detection = withContext(Dispatchers.Default) {
+        oneAtATime.withLock {
+            val column = compose(part, origin)
+            // One reader is enough here, and its Japanese mode also knows Latin letters and Chinese characters.
+            val single = if (choice == ReaderChoice.Paddle) ReaderChoice.Paddle else ReaderChoice.MlKit
+            val text = reader.read(column.bitmap, Language.Japanese, single).joinToString("\n") { it.text }
+            val kana = text.count { it in '\u3041'..'\u30fa' }
+            val ideographs = text.count { Character.isIdeographic(it.code) }
+            val latin = text.count { it.isLetter() && it.code < 0x250 }
+            when {
+                kana + ideographs > latin && kana >= 4 -> Detection.Found(Language.Japanese)
+                kana + ideographs > latin && ideographs >= 6 -> Detection.Found(Language.Chinese)
+                latin >= 15 -> detector.detect(text.lowercase(Locale.ROOT), "")
+                else -> Detection.Unknown
+            }
+        }
+    }
+
+    suspend fun translate(part: PicturePart, origin: String, from: Language, to: Language, choice: ReaderChoice): List<PlacedPatch> {
+        val key = Key(origin, part, from, to, choice)
+        done.get(key)?.let { return it }
+        return withContext(Dispatchers.Default) {
+            oneAtATime.withLock { work(part, origin, from, to, choice) }
+        }.also { done.put(key, it) }
+    }
+
+    private suspend fun work(part: PicturePart, origin: String, from: Language, to: Language, choice: ReaderChoice): List<PlacedPatch> {
+        reader.keepOnly(choice)
+        val column = compose(part, origin)
+        val painter = BalloonPainter(column.bitmap)
+        val started = System.nanoTime()
+        val balloons = groupIntoBalloons(reader.read(column.bitmap, from, choice), from, painter::isDivided)
+        if (balloons.isEmpty()) return emptyList()
+        val readIn = (System.nanoTime() - started) / 1_000_000
+        val usualSize = balloons.map { it.lineSize }.sorted()[balloons.size / 2]
+
+        val patches = balloons.mapNotNull { balloon ->
+            // Text on a cut belongs to the part holding its middle; the other part leaves it out.
+            if (balloon.box.centerY !in column.ownTop until column.ownBottom) return@mapNotNull null
+            if (!isWorthTranslating(readBalloon(balloon, from).text, from)) return@mapNotNull null
+            val surface = painter.examine(balloon)
+            val (text, wasCapitals) = readBalloon(if (surface.isPlain || balloon.confidence > SURE) balloon else readAgain(balloon, painter.simplify(balloon, surface), from, choice), from)
+            if (!isWorthTranslating(text, from)) return@mapNotNull null
+            if (isArtwork(text, balloon, surface, usualSize, from)) return@mapNotNull null
+            val result = translator.translate(text, from, to)?.trim() ?: return@mapNotNull null
+            if (result.isEmpty() || result.equals(text, ignoreCase = true)) return@mapNotNull null
+            val lettering = if (wasCapitals) result.uppercase(Locale.forLanguageTag(to.code)) else result
+            painter.paint(balloon, surface, lettering, to, balloons.filter { it !== balloon }.flatMap { it.lines }.map { it.box })?.let { column.place(it) }
+        }
+        if (BuildConfig.DEBUG) Log.d("Honya", "$choice: read in $readIn ms, done in ${(System.nanoTime() - started) / 1_000_000} ms, ${patches.size} balloons")
+        return patches
+    }
+
+    /** Text over a drawing is often misread, so it gets a second look without the drawing. */
+    private suspend fun readAgain(balloon: Balloon, simplified: Bitmap, from: Language, choice: ReaderChoice): Balloon {
+        // One reader is enough for a small cutout, and running both would double the wait.
+        val single = if (choice == ReaderChoice.Both) ReaderChoice.MlKit else choice
+        val again = groupIntoBalloons(reader.read(simplified, from, single), from).maxByOrNull { group -> group.lines.sumOf { it.text.length } }
+            ?: return balloon
+        val before = balloon.lines.sumOf { it.text.length }
+        val after = again.lines.sumOf { it.text.length }
+        return if (after >= before * 0.7 && again.confidence > balloon.confidence) again else balloon
+    }
+
+    /** Words on clothes and signs, and big sound effects, are part of the drawing. */
+    private fun isArtwork(text: String, balloon: Balloon, surface: Surface, usualSize: Int, from: Language): Boolean {
+        val isShort = if (from.joinsWithoutSpaces) text.length <= 4 else !text.contains(' ')
+        return isShort && ((surface.isDark && balloon.lines.size == 1) || (!surface.isPlain && balloon.lineSize > usualSize * 1.8))
+    }
+
+    private class Column(val bitmap: Bitmap, val ownTop: Int, val ownBottom: Int, private val pictureTop: Double, private val pictureHeight: Double) {
+        fun place(patch: Patch): PlacedPatch {
+            val png = ByteArrayOutputStream().also { patch.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            return PlacedPatch(
+                x = patch.box.left.toDouble() / bitmap.width,
+                y = (patch.box.top - pictureTop) / pictureHeight,
+                width = patch.box.width.toDouble() / bitmap.width,
+                height = patch.box.height / pictureHeight,
+                png = Base64.encodeToString(png.toByteArray(), Base64.NO_WRAP),
+            )
+        }
+    }
+
+    /**
+     * Webtoons are cut into slices without regard for balloons. The part is therefore read together
+     * with a strip from above and below it, taken from the same picture or from the one touching it.
+     */
+    private fun compose(part: PicturePart, origin: String): Column {
+        val picture = pictures.get(part.url, origin)
+        val scale = picture.width.coerceIn(MIN_WIDTH, MAX_WIDTH).toDouble() / picture.width
+        val extra = (picture.width * 0.4).roundToInt()
+        val top = (part.top * picture.height).roundToInt().coerceIn(0, picture.height - 1)
+        val bottom = (part.bottom * picture.height).roundToInt().coerceIn(top + 1, picture.height)
+        val from = maxOf(0, top - extra)
+        val to = minOf(picture.height, bottom + extra)
+
+        fun neighbour(url: String?) = url?.let { address ->
+            runCatching { pictures.get(address, origin) }.getOrNull()?.takeIf { it.width == picture.width }
+        }
+        val slices = buildList {
+            if (from == 0) neighbour(part.above)?.let { add(it to Rect(0, maxOf(0, it.height - (extra - top).coerceAtLeast(1)), it.width, it.height)) }
+            add(picture to Rect(0, from, picture.width, to))
+            if (to == picture.height) neighbour(part.below)?.let { add(it to Rect(0, 0, it.width, minOf(it.height, (extra - (picture.height - bottom)).coerceAtLeast(1)))) }
+        }
+
+        val width = (picture.width * scale).roundToInt()
+        val height = (slices.sumOf { it.second.height() } * scale).roundToInt().coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap).apply { drawColor(0xFFFFFFFF.toInt()) }
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        var y = 0
+        var pictureTop = 0.0
+        for ((source, area) in slices) {
+            if (source === picture) pictureTop = (y - from) * scale
+            val piece = source.open(area)
+            canvas.drawBitmap(piece, null, Rect(0, (y * scale).roundToInt(), width, ((y + area.height()) * scale).roundToInt()), paint)
+            piece.recycle()
+            y += area.height()
+        }
+        return Column(
+            bitmap,
+            ownTop = (pictureTop + top * scale).roundToInt(),
+            ownBottom = (pictureTop + bottom * scale).roundToInt(),
+            pictureTop = pictureTop,
+            pictureHeight = picture.height * scale,
+        )
+    }
+
+    private companion object {
+        const val SURE = 0.85
+        const val MIN_WIDTH = 1000
+        const val MAX_WIDTH = 1600
+    }
+}

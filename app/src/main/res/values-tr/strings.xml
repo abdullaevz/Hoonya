@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_settings">Ayarlar</string>
+    <string name="tab_browser">Tarayıcı</string>
+
+    <string name="from">Kaynak</string>
+    <string name="to">Hedef</string>
+    <string name="detect">Algıla</string>
+    <string name="detect_long">Sayfadan algıla</string>
+    <string name="swap">Dilleri değiştir</string>
+    <string name="choose_source">Şu dilden çevir</string>
+    <string name="choose_target">Şu dile çevir</string>
+
+    <string name="auto_translate">Kaydırdıkça sayfaları çevir</string>
+    <string name="auto_translate_note">Kapalıyken sayfalar özgün dilinde kalır.</string>
+
+    <string name="translate_comics">Çizgi romanları çevir</string>
+    <string name="translate_comics_note">Manga, webtoon ve diğer büyük resimlerdeki yazıyı değiştirir. Her resim ikinci kez indirilir.</string>
+
+    <string name="reader">Çizgi roman metin okuyucusu</string>
+    <string name="reader_both">İkisi birlikte</string>
+    <string name="reader_both_note">En az yazıyı kaçırır. Daha çok pil harcar.</string>
+    <string name="reader_mlkit">Google ML Kit</string>
+    <string name="reader_mlkit_note">Sıradan balon yazılarında iyidir.</string>
+    <string name="reader_paddle">PP-OCRv6</string>
+    <string name="reader_paddle_note">El yazısı ve haykırışlarda daha iyidir.</string>
+
+    <string name="packs">Dil paketleri</string>
+    <string name="packs_note">Çeviri bu telefonda yapılır. Her paket yaklaşık 30 MB, bir kez indirilir.</string>
+    <string name="pack_builtin">Uygulamada var</string>
+    <string name="pack_absent">İndirilmedi</string>
+    <string name="pack_ready">Hazır</string>
+    <string name="pack_downloading">İndiriliyor</string>
+    <string name="pack_failed">İndirilemedi. Bağlantını kontrol edip yeniden dene.</string>
+    <string name="pack_needs_wifi">Wi-Fi ağına bağlan veya aşağıdaki Wi-Fi seçeneğini kapat.</string>
+    <string name="pack_download">%1$s paketini indir</string>
+    <string name="pack_delete">%1$s paketini kaldır</string>
+    <string name="wifi_only">Yalnızca Wi-Fi ile indir</string>
+
+    <string name="browsing">Gezinme</string>
+    <string name="search_engine">Arama motoru</string>
+    <string name="clear_data">Tarama verilerini temizle</string>
+    <string name="clear_data_note">Çerezler, önbellek ve oturumlar</string>
+    <string name="clear_data_confirm">Çerezler, önbellek ve oturumlar silinsin mi? Tüm sitelerdeki oturumların kapanır.</string>
+    <string name="clear">Temizle</string>
+    <string name="cancel">Vazgeç</string>
+    <string name="cleared">Tarama verileri temizlendi</string>
+    <string name="about">Honya %1$s. Çeviri: Google ML Kit. Çizgi roman yazılarını ML Kit ve PaddleOCR projesinin PP-OCRv6 modeli okur (Apache 2.0).</string>
+
+    <string name="address_hint">Ara veya adres yaz</string>
+    <string name="back">Geri</string>
+    <string name="forward">İleri</string>
+    <string name="reload">Yenile</string>
+    <string name="stop">Yüklemeyi durdur</string>
+    <string name="clear_address">Adresi temizle</string>
+    <string name="more">Diğer</string>
+    <string name="start_page">Başlangıç sayfası</string>
+    <string name="share">Bağlantıyı paylaş</string>
+    <string name="open_elsewhere">Başka tarayıcıda aç</string>
+    <string name="show_original">Özgün metni göster</string>
+    <string name="show_translation">Çeviriyi göster</string>
+
+    <string name="start_title">Bir sayfa aç, şu dilde oku: %1$s</string>
+    <string name="start_body">Aşağıdaki metinler sen oraya varmadan çevrilir.</string>
+    <string name="start_try">Denenecek sayfalar</string>
+
+    <string name="need_packs">Gereken dil paketi: %1$s</string>
+    <string name="download">İndir</string>
+    <string name="same_language">Bu sayfa zaten şu dilde: %1$s.</string>
+    <string name="unsupported_language">Honya bu sayfanın dilini henüz çeviremiyor.</string>
+    <string name="webview_old">Sayfaları çevirmek için Play Store’dan Android System WebView’u güncelle.</string>
+    <string name="no_downloads">Honya henüz dosya indiremiyor. “Başka tarayıcıda aç” seçeneğini kullan.</string>
+    <string name="no_app">Bu bağlantıyı açabilecek uygulama yok.</string>
+</resources>
