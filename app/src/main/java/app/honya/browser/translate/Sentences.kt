@@ -17,3 +17,15 @@ fun splitSentences(text: String, language: Language): List<String> {
     }
     return sentences
 }
+
+/** Keeps neighbouring sentences together up to [limit] characters, for engines that use the context. */
+fun splitIntoPassages(text: String, language: Language, limit: Int): List<String> {
+    val gap = if (language.joinsWithoutSpaces) "" else " "
+    val passages = mutableListOf<String>()
+    for (sentence in splitSentences(text, language)) {
+        val last = passages.lastOrNull()
+        if (last != null && last.length + gap.length + sentence.length <= limit) passages[passages.lastIndex] = last + gap + sentence
+        else passages += sentence
+    }
+    return passages
+}

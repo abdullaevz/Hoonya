@@ -21,7 +21,7 @@
   };
   const LATIN = /\p{Script=Latin}{2}/u;
 
-  let cfg = { on: false, key: '', src: null, detect: false };
+  let cfg = { on: false, key: '', src: null, detect: false, engine: '' };
   let started = false;
   let detecting = false;
   let detectTries = 0;
@@ -40,7 +40,31 @@
   const apart = new WeakSet();   // text nodes whose sentence could not be put back around its links
 
   const post = (message) => bridge.postMessage(JSON.stringify(message));
-  const comics = createComics(post, () => goingDown);
+
+  // Tells the app how much of the page is finished. It only counts pieces of the page, so it
+  // does not depend on which engine translates them. A picture takes far longer than a line of text.
+  const PICTURE_WEIGHT = 20;
+  let progressTimer = 0;
+  let lastProgress = '';
+  const countProgress = () => {
+    progressTimer = 0;
+    let done = 0;
+    let total = 0;
+    if (cfg.on) {
+      total = near.size;
+      for (const unit of units) if (unit.asked) { total++; if (unit.done) done++; }
+    }
+    const pictures = comics.count();
+    done += pictures.done * PICTURE_WEIGHT;
+    total += pictures.total * PICTURE_WEIGHT;
+    const now = `${done}/${total}`;
+    if (now === lastProgress) return;
+    lastProgress = now;
+    post({ k: 'prog', done, total });
+  };
+  const progressChanged = () => { if (!progressTimer) progressTimer = setTimeout(countProgress, 200); };
+
+  const comics = createComics(post, () => goingDown, progressChanged);
   const wanted = (text) => (SCRIPTS[cfg.src] || LATIN).test(text);
 
   const expected = (unit, i) => (unit.shown ? unit.result[i] : unit.original[i]);
@@ -157,7 +181,7 @@
       nodes: run.slice(), original: run.map((node) => node.nodeValue), parts, text,
       lead: /^\s/.test(joined) || (gaps && run[0].previousSibling) ? ' ' : '',
       trail: /\s$/.test(joined) || (gaps && run[run.length - 1].nextSibling) ? ' ' : '',
-      element: longest(run).parentElement, key: cfg.key, result: null, shown: false, asked: false,
+      element: longest(run).parentElement, key: cfg.key, result: null, shown: false, asked: false, done: false,
     };
     if (!unit.element) return;
     for (const node of run) owned.set(node, unit);
@@ -256,6 +280,7 @@
   };
 
   function pump() {
+    progressChanged();
     while (cfg.on && near.size && inFlight.size < MAX_IN_FLIGHT) {
       const batch = [];
       let chars = 0;
@@ -275,6 +300,8 @@
     const batch = inFlight.get(message.id);
     if (!batch) return;
     const unit = batch[message.i];
+    if (unit) unit.done = true;
+    progressChanged();
     // A null result means it failed, and the original stays.
     if (unit && message.out && unit.key === cfg.key && owned.get(unit.nodes[0]) === unit) {
       const intact = unit.nodes.every((node, i) => node.isConnected && node.nodeValue === unit.original[i]);
@@ -311,7 +338,7 @@
   const configure = (next) => {
     comics.configure(next);
     detecting = false;
-    const changed = next.key !== cfg.key;
+    const changed = next.key !== cfg.key || next.engine !== cfg.engine;
     if (changed) {
       for (const unit of [...units]) release(unit, false);
       near.clear();

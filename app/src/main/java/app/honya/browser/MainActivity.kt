@@ -23,6 +23,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        model.hy.setVisible(true)
+    }
+
     override fun onResume() {
         super.onResume()
         if (browser.isInitialized()) browser.value.onResume()
@@ -31,6 +36,13 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         if (browser.isInitialized()) browser.value.onPause()
         super.onPause()
+    }
+
+    override fun onStop() {
+        // The test would give wrong numbers in the background, and it holds a lot of memory.
+        model.speedTest.stop()
+        model.hy.setVisible(false)
+        super.onStop()
     }
 
     override fun onDestroy() {

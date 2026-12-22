@@ -1,6 +1,6 @@
-// Finds comic pages among the pictures of a site, asks the app to translate the parts near the
-// screen, and lays the finished patches over them. The patches sit inside the page and scroll with it.
-const createComics = (post, isGoingDown) => {
+// Finds comic pages among the pictures of a site, asks the app to translate them one part
+// after another, the nearest first, and lays the finished patches over them. The patches sit inside the page and scroll with it.
+const createComics = (post, isGoingDown, onProgress) => {
   const PART_RATIO = 1.5; // tall strips are handled in parts about this many times their width
   const pages = new Map(); // img -> { src, parts, layer }
   let cfg = { img: false, imgKey: '' };
@@ -23,6 +23,7 @@ const createComics = (post, isGoingDown) => {
     if (current && current.page === page) current = null;
     pages.delete(img);
     sizes.unobserve(img);
+    onProgress();
   };
 
   const consider = (img) => {
@@ -32,9 +33,10 @@ const createComics = (post, isGoingDown) => {
     if (!isComic(img)) return;
     const ratio = img.naturalHeight / img.naturalWidth;
     const count = ratio <= 2 ? 1 : Math.ceil(ratio / PART_RATIO);
-    const parts = Array.from({ length: count }, (_, i) => ({ top: i / count, bottom: (i + 1) / count, asked: false }));
+    const parts = Array.from({ length: count }, (_, i) => ({ top: i / count, bottom: (i + 1) / count, asked: false, done: false }));
     pages.set(img, { img, src: img.currentSrc, parts, layer: null });
     sizes.observe(img);
+    onProgress();
     schedule();
   };
 
@@ -136,7 +138,6 @@ const createComics = (post, isGoingDown) => {
         const bottom = box.top + box.height * part.bottom;
         const below = top > innerHeight;
         const gap = bottom >= 0 && !below ? 0 : (below ? top - innerHeight : -bottom);
-        if (gap > innerHeight * (below ? 5 : 1.5)) continue;
         const score = gap === 0 ? 0 : (below === isGoingDown() ? gap : gap * 3);
         if (!best || score < best.score) best = { page, part, score };
       }
@@ -173,17 +174,23 @@ const createComics = (post, isGoingDown) => {
 
   const receive = async (message) => {
     if (!current || message.id !== current.id) return;
-    const { page } = current;
+    const { page, part } = current;
+    const key = cfg.imgKey;
     if (message.failed && !page.sentPixels) {
       page.sentPixels = true;
       if (sendPixels(page)) { ask(); return; }
     }
-    current = null;
-    schedule();
+    if (message.more) current.share = message.share;
+    else {
+      part.done = true;
+      current = null;
+      schedule();
+    }
+    onProgress();
     for (const patch of message.patches || []) {
       const bytes = Uint8Array.from(atob(patch.png), (char) => char.charCodeAt(0));
       const picture = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
-      if (pages.get(page.img) !== page) return;
+      if (pages.get(page.img) !== page || cfg.imgKey !== key) return;
       const canvas = document.createElement('canvas');
       canvas.width = picture.width;
       canvas.height = picture.height;
@@ -200,13 +207,30 @@ const createComics = (post, isGoingDown) => {
       for (const page of pages.values()) {
         if (page.layer) page.layer.remove();
         page.layer = null;
-        page.parts.forEach((part) => { part.asked = false; });
+        page.parts.forEach((part) => { part.asked = false; part.done = false; });
       }
       current = null;
     }
     cfg = next;
     for (const page of pages.values()) if (page.layer) page.layer.style.display = cfg.img ? 'block' : 'none';
+    onProgress();
     schedule();
+  };
+
+  // Every part of every comic picture that has loaded, also far below the screen.
+  const count = () => {
+    let done = 0;
+    let total = 0;
+    if (!cfg.img) return { done, total };
+    for (const page of pages.values()) {
+      if (!page.img.isConnected || !page.img.getBoundingClientRect().height) continue;
+      for (const part of page.parts) {
+        total++;
+        if (part.done) done++;
+        else if (current && current.part === part) done += Math.min(current.share || 0, 0.95);
+      }
+    }
+    return { done, total };
   };
 
   const start = () => {
@@ -216,5 +240,5 @@ const createComics = (post, isGoingDown) => {
     scan(document);
   };
 
-  return { start, scan, configure, receive };
+  return { start, scan, configure, receive, count };
 };

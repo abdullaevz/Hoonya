@@ -33,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -72,6 +71,16 @@ fun HonyaRoot(model: HonyaViewModel, browser: Lazy<BrowserController>) {
                     onDownload = model::downloadPack,
                     onDelete = model.packs::delete,
                     onClearData = { browser.value.clearData() },
+                    translators = {
+                        TranslatorSection(
+                            selected = current.translator,
+                            store = model.hyModel,
+                            test = model.speedTest,
+                            wifiOnly = current.wifiOnly,
+                            onSelect = { picked -> model.change { it.copy(translator = picked) } },
+                            onDeleteModel = model::deleteModel,
+                        )
+                    },
                 )
 
                 Tab.Browser -> {
@@ -79,6 +88,7 @@ fun HonyaRoot(model: HonyaViewModel, browser: Lazy<BrowserController>) {
                     BrowserScreen(
                     browser = browser.value,
                     bridge = model.bridge,
+                    resting = model.hy.rest,
                     settings = current,
                     packs = packs,
                     onChange = model::change,
@@ -113,7 +123,8 @@ private fun TabItem(tab: Tab, selected: Boolean, modifier: Modifier, onClick: ()
             .height(60.dp)
             .selectable(selected, role = Role.Tab, onClick = onClick)
             .drawBehind {
-                // A bookmark ribbon hangs from the top edge of the open tab.
+                // A bookmark ribbon hangs from the top edge of the open tab. That edge itself stays
+                // free, because the browser draws its translation line there.
                 if (!selected) return@drawBehind
                 val left = 20.dp.toPx()
                 val width = 10.dp.toPx()
@@ -128,7 +139,6 @@ private fun TabItem(tab: Tab, selected: Boolean, modifier: Modifier, onClick: ()
                     close()
                 }
                 drawPath(ribbon, colors.primary)
-                drawLine(colors.primary, Offset.Zero, Offset(size.width, 0f), 2.dp.toPx())
             },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,

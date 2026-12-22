@@ -158,9 +158,29 @@ Kontekst rejimi (əvvəlki balonlar fon kimi) kömək etmədi: Hy-MT3 215 cavab�
 
 Kompüter CPU-su, 4 axın: Hy-MT2 1.7 san/balon, 1.4 GB RAM; Hy-MT3 2.3 san/balon, 1.5 GB RAM. Telefonda ölçülməyib.
 
+**İkinci tərcümə sınağı: bütün səhifəni birdən tərcümə.** chrF++ (159 balon): ML Kit 38.7, jarqonu sadələşdirib cümlə birləşdirən ML Kit 35.7, Hy-MT3 balon-balon 42.6, Hy-MT3 səhifə 41.8, Hy-MT2 balon-balon 39.9, Hy-MT2 səhifə 40.5. Gizli əl qiyməti, 27 balon, sərbəst manqa (yaxşı/qismən/səhv): ML Kit 11/8/8, yaxşılaşdırılmış ML Kit 12/8/7, Hy-MT3 balon 16/9/2, Hy-MT3 səhifə 16/10/1, Hy-MT2 səhifə 18/6/3. Nəticə: qazanc modelin özündəndir, səhifə rejimi kiçik modeldə az kömək edir. Şəkillər: `muqayise/`.
+
+Şəkillərdə görünən Honya qüsurları (hələ düzəldilməyib): yapon lövhəsi ingilis yazısı sayılıb pis çəkilir; arayazı çərçivəsinin kənarı bəzən silinir; uzun söz hələ bölünə bilir ("KULLAN IYORSANIZ"); balonun bir sətri bəzən ingiliscə qalır; "IS" bəzən "1S" oxunur.
+
 **0.3.0-da qoşulub:** PP-OCRv6 small. Ayarlarda oxuyucu seçimi: ikisi birlikdə (defolt), yalnız ML Kit, yalnız PP-OCRv6. Birləşdirmə qaydası `Readings.kt`-dadır, 30 səhifədə ölçülüb: Pepper&Carrot 94.2%, Berserk 69/76, istifadəçinin manqası 24/24. Emulyatorda bir səhifə: birlikdə 2.1-4.2 san, PP-OCRv6 1.8-3.9 san, ML Kit 0.9-2.6 san.
 
 Təklif: OCR-də PP-OCRv6 + ML Kit birlikdə (edildi); tərcümədə ML Kit dərhal, Hy-MT3 seçim kimi fonda. App-ə inteqrasiya yalnız istifadəçinin ayrıca təsdiqi ilə.
+
+### Hy-MT3 inteqrasiyası
+
+**Mərhələ A (0.4.0, təsdiqlənib):** llama.cpp v1.2.0 app-in içində, model Ayarlardan yüklənir (1.35 GB, SHA-256 yoxlanır), 5 dəqiqəlik sürət, temperatur və batareya sınağı. Tərcüməni hələ ML Kit edir. Mühərrik kompüterdə real modellə yoxlanıb. Telefonda və emulyatorda yoxlanmayıb.
+
+**Sıra:** istifadəçi əvvəl öz telefonunda (Galaxy S25+) yoxlayır. Emulyator yalnız onun təsdiqindən sonra.
+
+**Mərhələ B (0.5.0, istifadəçi istədi):** Ayarlarda "Çeviri sistemi": ML Kit (defolt) və Hy-MT3. Seçilən sistem həm səhifə mətnini, həm komiksləri tərcümə edir, komikslər növbədə öndədir. Hy-MT3 dil paketi istəmir. Batareya 45 °C olanda, Android ciddi qızma bildirəndə və ya şarjsız batareya 15%-ə düşəndə dincəlir, yerinə ML Kit işləyir və brauzerdə bu yazılır. App fona keçəndə model yaddaşdan çıxır. Telefonda yoxlanmayıb.
+
+**Tərcümə xətti (0.5.0):** brauzerin altında, soldan sağa dolur. Səhifə öz mətnlərini və şəkil hissələrini sayır (bir şəkil hissəsi 20 mətn qədər), şəkil daxilində balon-balon irəliləyir. Modeldən asılı deyil. Komiks şəkilləri artıq sürüşdürmədən, yaxından uzağa, bütün səhifə boyu tərcümə olunur. Mətn yalnız ekrana yaxınlaşanda tərcümə olunur və onda sayılır. Saytın hələ yükləmədiyi şəkillər sayılmır.
+
+**0.5.1:** sürət sınağı başlayanda pəncərə görünməz qalıb ekranı bağlayırdı, sınağı dayandırmaq isə "model cavab vermədi" kimi yazılırdı. İkisi də düzəldi. Telefonda yoxlanmayıb.
+
+**0.5.2:** yarıda kəsilən sürət sınağı ölçdüyünü və səbəbini göstərir. Android app-i bağlasa, son ölçü və bağlanma səbəbi növbəti açılışda görünür. İlk real cəhddə (S25+) sınaq başladı, 31 °C-də idi, sonra nəticəsiz başlanğıc ekranına qayıtdı; səbəbi hələ məlum deyil.
+
+**Yeni model əlavə etmək:** `TranslatorChoice`-a sətir, `TextTranslator` sinfi, `Translators.pick`, Ayarlarda sətir.
 
 ## 7. Risklər
 

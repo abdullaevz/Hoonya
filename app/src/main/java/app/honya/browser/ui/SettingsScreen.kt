@@ -82,6 +82,7 @@ fun SettingsScreen(
     onDownload: (Language) -> Unit,
     onDelete: (Language) -> Unit,
     onClearData: () -> Unit,
+    translators: @Composable () -> Unit,
 ) {
     var picker by remember { mutableStateOf<Picker?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
@@ -110,6 +111,9 @@ fun SettingsScreen(
         if (settings.translateComics) {
             ActionRow(stringResource(R.string.reader), stringResource(settings.readerChoice.title)) { picker = Picker.Reader }
         }
+
+        SectionTitle(stringResource(R.string.engine_title))
+        translators()
 
         SectionTitle(stringResource(R.string.packs))
         Text(
@@ -257,7 +261,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun RowText(title: String, note: String?, modifier: Modifier = Modifier, noteIsError: Boolean = false) {
+internal fun RowText(title: String, note: String?, modifier: Modifier = Modifier, noteIsError: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     Column(modifier) {
         Text(title, color = colors.onBackground, style = MaterialTheme.typography.bodyLarge)
@@ -293,7 +297,7 @@ private fun SwitchRow(
 }
 
 @Composable
-private fun ActionRow(title: String, note: String, onClick: () -> Unit) {
+internal fun ActionRow(title: String, note: String, onClick: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()

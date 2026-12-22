@@ -6,6 +6,7 @@ import com.google.mlkit.nl.translate.TranslatorOptions
 import kotlinx.coroutines.tasks.await
 
 class MlKitTranslator : TextTranslator {
+    override val choice = TranslatorChoice.MlKit
     private var open: Pair<Pair<Language, Language>, Translator>? = null
 
     override suspend fun translate(text: String, from: Language, to: Language): String =

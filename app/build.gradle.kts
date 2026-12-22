@@ -11,9 +11,32 @@ android {
         applicationId = "app.honya.browser"
         minSdk = 26
         targetSdk = 37
-        versionCode = 4
-        versionName = "0.3.0"
+        versionCode = 8
+        versionName = "0.5.2"
+
+        externalNativeBuild {
+            cmake {
+                // The model needs a 64-bit phone, so 32-bit ones get the app without the engine.
+                abiFilters("arm64-v8a", "x86_64")
+                arguments(
+                    "-DANDROID_STL=c++_shared",
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    // Newer phones use 16 KB memory pages.
+                    "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
+                )
+            }
+        }
     }
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+    ndkVersion = "27.2.12479018"
+    // The engine looks for the best version of its processor code among files, so they are unpacked.
+    packaging { jniLibs { useLegacyPackaging = true } }
+
     // The reading engines are large, so every processor type gets its own APK. Phones use arm64-v8a.
     splits {
         abi {

@@ -15,12 +15,14 @@ import app.honya.browser.translate.PageTranslator
 import app.honya.browser.translate.isUsable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -30,6 +32,17 @@ sealed interface PageStatus {
     data class NeedsPacks(val languages: List<Language>) : PageStatus
     data class SameLanguage(val language: Language) : PageStatus
     data object Unsupported : PageStatus
+}
+
+/**
+ * The finished share of a page's translation, or null when there is nothing to translate. The page
+ * counts its own texts and pictures, so this works the same for every engine.
+ */
+fun shareOf(done: Double, total: Double): Float? {
+    if (!done.isFinite() || !total.isFinite() || total <= 0) return null
+    val share = (done / total).coerceIn(0.0, 1.0).toFloat()
+    // Rounding must not make an unfinished page look finished.
+    return if (done < total) share.coerceAtMost(0.98f) else 1f
 }
 
 /**
@@ -43,9 +56,14 @@ class PageBridge(
     private val comics: ComicTranslator,
     private val pictures: PictureStore,
 ) {
-    private class Frame(val proxy: JavaScriptReplyProxy, val isMain: Boolean, val origin: String) {
+    private inner class Frame(val proxy: JavaScriptReplyProxy, val isMain: Boolean, val origin: String) {
         var detection: Detection? = null
         var comics: Detection? = null
+
+        /** The languages and engine its texts are being translated with. */
+        var work = ""
+        val texts = SupervisorJob(jobs)
+        var picture: Job? = null
     }
 
     private val jobs = SupervisorJob(scope.coroutineContext[Job])
@@ -55,6 +73,11 @@ class PageBridge(
 
     private val _status = MutableStateFlow<PageStatus>(PageStatus.Idle)
     val status = _status.asStateFlow()
+
+    private val _progress = MutableStateFlow<Float?>(null)
+
+    /** See [shareOf]. Only the page itself counts, not the ads and other frames inside it. */
+    val progress = _progress.asStateFlow()
 
     fun update(settings: Settings, packs: Map<Language, PackState>) {
         this.settings = settings
@@ -67,6 +90,7 @@ class PageBridge(
         jobs.cancelChildren()
         frames.clear()
         _status.value = PageStatus.Idle
+        _progress.value = null
     }
 
     fun onMessage(data: String?, origin: String, isMainFrame: Boolean, proxy: JavaScriptReplyProxy) {
@@ -83,6 +107,7 @@ class PageBridge(
             "tr" -> translate(frame, message)
             "img" -> translatePicture(frame, message)
             "px" -> keepPixels(frame, message)
+            "prog" -> if (frame.isMain) _progress.value = shareOf(message.optDouble("done"), message.optDouble("total"))
         }
     }
 
@@ -100,7 +125,7 @@ class PageBridge(
         val to = settings.direction.target
         // A request made just before the languages changed; the page has already dropped it.
         if (message.optString("key") != keyOf(from, to)) return
-        scope.launch(jobs) {
+        scope.launch(frame.texts) {
             // Each paragraph goes back as soon as it is ready, so the first lines do not wait for the last.
             for (i in 0 until minOf(texts.length(), MAX_BATCH)) {
                 val result = translator.translate(texts.optString(i).take(MAX_TEXT), from, to)
@@ -129,26 +154,37 @@ class PageBridge(
         )
         val to = settings.direction.target
         val reply = JSONObject().put("k", "img").put("id", message.optInt("id"))
-        scope.launch(jobs) {
+        // The page asks for one picture at a time, so an older request is no longer wanted.
+        frame.picture?.cancel()
+        frame.picture = scope.launch(jobs) {
+            var shown = 0
             try {
                 val from = comicSource(frame, part)
-                val ready = from != null && from != to && listOf(from, to).all { packs[it].isUsable }
-                val patches = if (ready) comics.translate(part, frame.origin, from!!, to, settings.readerChoice) else emptyList()
-                reply.put(
-                    "patches",
-                    JSONArray(
-                        patches.map {
-                            JSONObject().put("x", it.x).put("y", it.y).put("w", it.width).put("h", it.height).put("png", it.png)
-                        },
-                    ),
-                )
+                val ready = from != null && from != to && listOf(from, to).all(::isReady)
+                if (ready) {
+                    comics.translate(part, frame.origin, from!!, to, settings.readerChoice) { share, patch ->
+                        val step = JSONObject().put("k", "img").put("id", message.optInt("id")).put("more", true).put("share", share)
+                        if (patch != null) {
+                            shown++
+                            step.put(
+                                "patches",
+                                JSONArray().put(
+                                    JSONObject().put("x", patch.x).put("y", patch.y).put("w", patch.width).put("h", patch.height)
+                                        .put("png", patch.png),
+                                ),
+                            )
+                        }
+                        withContext(Dispatchers.Main) { frame.send(step) }
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w("Honya", "picture not translated", e)
-                reply.put("failed", true)
+                // The page tries once more after a failure, which would double the balloons already there.
+                if (shown == 0) reply.put("failed", true)
             } catch (_: OutOfMemoryError) {
-                reply.put("patches", JSONArray())
+                // The balloons that are ready stay.
             }
             frame.send(reply)
         }
@@ -173,9 +209,12 @@ class PageBridge(
     private fun comicKey(frame: Frame): String {
         val from = settings.direction.source ?: (frame.comics as? Detection.Found)?.language
         // The key changes when a missing pack arrives or another reader is chosen, so the page asks again.
-        val missing = listOfNotNull(from, settings.direction.target).count { !packs[it].isUsable }
-        return "${settings.direction.source?.code}>${settings.direction.target.code}#$missing#${settings.readerChoice}"
+        val missing = listOfNotNull(from, settings.direction.target).count { !isReady(it) }
+        return "${settings.direction.source?.code}>${settings.direction.target.code}#$missing#${settings.readerChoice}#${settings.translator}"
     }
+
+    /** Language packs belong to ML Kit. Other engines know all languages by themselves. */
+    private fun isReady(language: Language) = !settings.translator.needsPacks || packs[language].isUsable
 
     private fun sourceFor(frame: Frame) =
         settings.direction.source ?: (frame.detection as? Detection.Found)?.language
@@ -183,17 +222,25 @@ class PageBridge(
     private fun configure(frame: Frame) {
         val from = sourceFor(frame)
         val to = settings.direction.target
-        val missing = listOfNotNull(from, to).filterNot { packs[it].isUsable }
+        val missing = listOfNotNull(from, to).filterNot(::isReady)
         val on = settings.autoTranslate && from != null && from != to && missing.isEmpty()
         val showComics = settings.autoTranslate && settings.translateComics
         val mustDetect = settings.autoTranslate && settings.direction.source == null &&
             (frame.detection == null || frame.detection == Detection.Unknown)
 
+        val key = if (from != null && from != to) keyOf(from, to) else ""
+        val work = "$key ${settings.translator}"
+        if (work != frame.work) {
+            // The page drops these too. Without this a slow engine would finish them first.
+            frame.texts.cancelChildren()
+            frame.work = work
+        }
         frame.send(
             JSONObject()
                 .put("k", "cfg")
                 .put("on", on)
-                .put("key", if (from != null && from != to) keyOf(from, to) else "")
+                .put("key", key)
+                .put("engine", settings.translator.name)
                 .put("src", if (from != null && from != to) from.code else JSONObject.NULL)
                 .put("detect", mustDetect)
                 .put("img", showComics)
@@ -201,7 +248,7 @@ class PageBridge(
         )
         if (!frame.isMain) return
         val comic = (frame.comics as? Detection.Found)?.language?.takeIf { showComics && it != to }
-        val missingForComic = listOfNotNull(comic, to).filterNot { packs[it].isUsable }
+        val missingForComic = listOfNotNull(comic, to).filterNot(::isReady)
         _status.value = when {
             !settings.autoTranslate -> PageStatus.Idle
             comic != null && missingForComic.isNotEmpty() -> PageStatus.NeedsPacks(missingForComic)

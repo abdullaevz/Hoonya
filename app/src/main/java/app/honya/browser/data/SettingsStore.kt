@@ -8,6 +8,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import app.honya.browser.comics.ReaderChoice
 import app.honya.browser.translate.Direction
 import app.honya.browser.translate.Language
+import app.honya.browser.translate.TranslatorChoice
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore("settings")
@@ -23,6 +24,7 @@ data class Settings(
     val autoTranslate: Boolean = true,
     val translateComics: Boolean = true,
     val readerChoice: ReaderChoice = ReaderChoice.Both,
+    val translator: TranslatorChoice = TranslatorChoice.MlKit,
     val wifiOnly: Boolean = true,
     val searchEngine: SearchEngine = SearchEngine.Google,
 )
@@ -40,6 +42,7 @@ class SettingsStore(context: Context) {
             autoTranslate = saved[AUTO] ?: default.autoTranslate,
             translateComics = saved[COMICS] ?: default.translateComics,
             readerChoice = ReaderChoice.entries.firstOrNull { it.name == saved[READER] } ?: default.readerChoice,
+            translator = TranslatorChoice.entries.firstOrNull { it.name == saved[TRANSLATOR] } ?: default.translator,
             wifiOnly = saved[WIFI_ONLY] ?: default.wifiOnly,
             searchEngine = SearchEngine.entries.firstOrNull { it.name == saved[SEARCH] } ?: default.searchEngine,
         )
@@ -52,6 +55,7 @@ class SettingsStore(context: Context) {
             it[AUTO] = settings.autoTranslate
             it[COMICS] = settings.translateComics
             it[READER] = settings.readerChoice.name
+            it[TRANSLATOR] = settings.translator.name
             it[WIFI_ONLY] = settings.wifiOnly
             it[SEARCH] = settings.searchEngine.name
         }
@@ -63,6 +67,7 @@ class SettingsStore(context: Context) {
         val AUTO = booleanPreferencesKey("auto_translate")
         val COMICS = booleanPreferencesKey("translate_comics")
         val READER = stringPreferencesKey("comic_reader")
+        val TRANSLATOR = stringPreferencesKey("translator")
         val WIFI_ONLY = booleanPreferencesKey("wifi_only")
         val SEARCH = stringPreferencesKey("search_engine")
     }

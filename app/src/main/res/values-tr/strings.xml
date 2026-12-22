@@ -26,7 +26,7 @@
     <string name="reader_paddle_note">El yazısı ve haykırışlarda daha iyidir.</string>
 
     <string name="packs">Dil paketleri</string>
-    <string name="packs_note">Çeviri bu telefonda yapılır. Her paket yaklaşık 30 MB, bir kez indirilir.</string>
+    <string name="packs_note">Google ML Kit için gerekir. Her paket yaklaşık 30 MB, bir kez indirilir.</string>
     <string name="pack_builtin">Uygulamada var</string>
     <string name="pack_absent">İndirilmedi</string>
     <string name="pack_ready">Hazır</string>
@@ -37,6 +37,53 @@
     <string name="pack_delete">%1$s paketini kaldır</string>
     <string name="wifi_only">Yalnızca Wi-Fi ile indir</string>
 
+    <string name="engine_title">Çeviri sistemi</string>
+    <string name="engine_in_use">Kullanılıyor</string>
+    <string name="engine_mlkit_note">Hızlıdır, az pil harcar. Aşağıdaki dil paketleri gerekir.</string>
+    <string name="engine_hy_note">Cümleleri daha iyi anlar. Daha yavaştır, telefonu daha çok ısıtır.</string>
+    <string name="translation_running">Sayfa çevriliyor</string>
+    <string name="translation_done">Çeviri bitti</string>
+    <string name="rest_hot">Telefon ısındı, Hy-MT3 dinleniyor. Dil paketleri hazırsa yerine ML Kit çeviriyor.</string>
+    <string name="rest_battery">Pil az, Hy-MT3 dinleniyor. Dil paketleri hazırsa yerine ML Kit çeviriyor.</string>
+    <string name="rest_broken">Hy-MT3 başlatılamadı. Dil paketleri hazırsa yerine ML Kit çeviriyor.</string>
+    <string name="hy_absent">İndirilmedi, %1$s</string>
+    <string name="hy_downloading">İndiriliyor, %2$s dosyanın %%%1$d kadarı</string>
+    <string name="hy_waiting">Ağ bekleniyor</string>
+    <string name="hy_checking">Dosya kontrol ediliyor</string>
+    <string name="hy_unsupported">Bu telefon modeli çalıştıramaz. 64 bit bir telefon gerekir.</string>
+    <string name="hy_no_space">Yeterli boş alan yok. 1,7 GB yer açıp yeniden dene.</string>
+    <string name="hy_damaged">Dosya bozuk geldi ve silindi. Yeniden indir.</string>
+    <string name="hy_download_confirm">Hy-MT3 indirilsin mi? %1$s yer kaplar ve Tencent’in Hugging Face sayfasından gelir. Uygulamadan çıksan da indirme sürer.</string>
+    <string name="hy_memory_warning">Bu telefonun belleği model için az. Çalışırken diğer uygulamalar kapanabilir.</string>
+    <string name="hy_delete_confirm">Hy-MT3 kaldırılıp %1$s yer açılsın mı? Sonra yeniden indirebilirsin.</string>
+    <string name="remove">Kaldır</string>
+
+    <string name="test_title">Hız testi</string>
+    <string name="test_note">Bu telefonda hız, sıcaklık ve pil</string>
+    <string name="test_intro">Honya beş dakika boyunca durmadan örnek balonlar çevirir. Kitap okumak telefonu bu kadar yormaz. Uygulamayı açık tut, ekran kendiliğinden açık kalır. Telefon ısınabilir. Fazla ısınırsa test durur. Ekranı kilitleme.</string>
+    <string name="test_unplug">Önce şarjdan çıkar. Şarj, sıcaklık ve pil sonuçlarını değiştirir.</string>
+    <string name="test_start">Testi başlat</string>
+    <string name="test_loading">Model yükleniyor ve farklı ayarlar deneniyor. Bu en fazla bir dakika sürer.</string>
+    <string name="test_running">%1$s / %2$s, pil sıcaklığı %3$s °C</string>
+    <string name="test_seconds">Balon başına %1$s saniye</string>
+    <string name="test_failed">Test durdu: %1$s</string>
+    <string name="test_heat">Telefon fazla ısındığı için erken durdu.</string>
+    <string name="test_partial">Erken durdu, %1$s sonra. Bunlar o ana kadarki sonuçlar.</string>
+    <string name="test_interrupted">Test, ölçüm başlamadan bitti. Uygulamadan çıkmak veya ekranı kilitlemek testi durdurur.</string>
+    <string name="test_closed">Android, test sırasında Honya’yı kapattı. Ayrıntıları kopyalayıp gönder.</string>
+    <string name="test_again">Yeniden test et</string>
+    <string name="test_copy">Sonuçları kopyala</string>
+    <string name="test_samples">Nasıl çevirdi</string>
+    <string name="stop_test">Testi durdur</string>
+    <string name="seconds">%1$s sn</string>
+    <string name="seconds_from_to">%1$s → %2$s sn</string>
+    <string name="figure_page">10 balonluk sayfa</string>
+    <string name="figure_slowdown">İlk ve son dakika</string>
+    <string name="figure_temperature">Pil sıcaklığı</string>
+    <string name="figure_battery">Harcanan pil</string>
+    <string name="figure_memory">Bellek</string>
+    <string name="figure_loading">Modelin yüklenmesi</string>
+
     <string name="browsing">Gezinme</string>
     <string name="search_engine">Arama motoru</string>
     <string name="clear_data">Tarama verilerini temizle</string>
@@ -45,7 +92,7 @@
     <string name="clear">Temizle</string>
     <string name="cancel">Vazgeç</string>
     <string name="cleared">Tarama verileri temizlendi</string>
-    <string name="about">Honya %1$s. Çeviri: Google ML Kit. Çizgi roman yazılarını ML Kit ve PaddleOCR projesinin PP-OCRv6 modeli okur (Apache 2.0).</string>
+    <string name="about">Honya %1$s. Çeviri: Google ML Kit veya Tencent’in Hy-MT3 modeli (Apache 2.0), llama.cpp (MIT) ile çalışır. Çizgi roman yazılarını ML Kit ve PaddleOCR projesinin PP-OCRv6 modeli okur (Apache 2.0).</string>
 
     <string name="address_hint">Ara veya adres yaz</string>
     <string name="back">Geri</string>

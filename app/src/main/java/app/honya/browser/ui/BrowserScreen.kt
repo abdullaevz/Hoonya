@@ -2,6 +2,8 @@ package app.honya.browser.ui
 
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -54,9 +56,11 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
@@ -74,8 +78,10 @@ import app.honya.browser.browser.PageBridge
 import app.honya.browser.browser.PageStatus
 import app.honya.browser.browser.resolveAddress
 import app.honya.browser.data.Settings
+import app.honya.browser.engine.Rest
 import app.honya.browser.translate.Language
 import app.honya.browser.translate.PackState
+import kotlinx.coroutines.flow.StateFlow
 
 private val PagesToTry = listOf(
     Language.Japanese to "https://ja.wikipedia.org/wiki/漫画",
@@ -89,6 +95,7 @@ private val PagesToTry = listOf(
 fun BrowserScreen(
     browser: BrowserController,
     bridge: PageBridge,
+    resting: StateFlow<Rest?>,
     settings: Settings,
     packs: Map<Language, PackState>,
     onChange: ((Settings) -> Settings) -> Unit,
@@ -96,13 +103,16 @@ fun BrowserScreen(
     onLeave: () -> Unit,
 ) {
     val status by bridge.status.collectAsStateWithLifecycle()
+    val progress by bridge.progress.collectAsStateWithLifecycle()
+    val rest by resting.collectAsStateWithLifecycle()
     BackHandler { if (!browser.goBack()) onLeave() }
 
     Column(Modifier.fillMaxSize()) {
         TopBar(browser, status, settings, onChange)
         if (browser.showsPage) {
-            Notice(browser.canTranslate, status, packs, onDownload)
+            Notice(browser.canTranslate, status, rest, packs, onDownload)
             Page(browser, Modifier.weight(1f))
+            TranslationLine(progress.takeIf { status is PageStatus.Translating })
         } else {
             StartPage(settings.direction.target, onOpen = browser::open)
         }
@@ -128,6 +138,28 @@ private fun Page(browser: BrowserController, modifier: Modifier) {
             modifier = modifier.fillMaxWidth().clipToBounds(),
         )
     }
+}
+
+/** Fills from left to right like the loading line at the top. A full line means the translation is finished. */
+@Composable
+private fun TranslationLine(share: Float?) {
+    val colors = MaterialTheme.colorScheme
+    val label = stringResource(if (share == 1f) R.string.translation_done else R.string.translation_running)
+    // A first sliver shows that work has begun, because a large model needs a few seconds to load.
+    val filled by animateFloatAsState(share?.coerceAtLeast(0.03f) ?: 0f, tween(300), label = "translation")
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(4.dp)
+            .background(colors.surfaceContainerHigh)
+            .semantics {
+                if (share != null) {
+                    contentDescription = label
+                    progressBarRangeInfo = ProgressBarRangeInfo(share, 0f..1f)
+                }
+            }
+            .drawBehind { if (share != null) drawRect(colors.primary, size = Size(size.width * filled, size.height)) },
+    )
 }
 
 @Composable
@@ -317,6 +349,7 @@ private fun PageMenu(browser: BrowserController) {
 private fun Notice(
     canTranslate: Boolean,
     status: PageStatus,
+    rest: Rest?,
     packs: Map<Language, PackState>,
     onDownload: (Language) -> Unit,
 ) {
@@ -329,6 +362,13 @@ private fun Notice(
         missing.isNotEmpty() -> stringResource(R.string.need_packs, missing.joinToString { it.nativeName })
         status is PageStatus.SameLanguage -> stringResource(R.string.same_language, status.language.nativeName)
         status == PageStatus.Unsupported -> stringResource(R.string.unsupported_language)
+        status is PageStatus.Translating && rest != null -> stringResource(
+            when (rest) {
+                Rest.Hot -> R.string.rest_hot
+                Rest.LowBattery -> R.string.rest_battery
+                Rest.Broken -> R.string.rest_broken
+            },
+        )
         else -> return
     }
     val colors = MaterialTheme.colorScheme

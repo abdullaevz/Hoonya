@@ -12,6 +12,7 @@ import app.honya.browser.translate.Detection
 import app.honya.browser.translate.Language
 import app.honya.browser.translate.LanguageDetector
 import app.honya.browser.translate.PageTranslator
+import app.honya.browser.translate.TranslatorChoice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -32,7 +33,7 @@ class ComicTranslator(
     private val translator: PageTranslator,
     private val detector: LanguageDetector,
 ) {
-    private data class Key(val origin: String, val part: PicturePart, val from: Language, val to: Language, val choice: ReaderChoice)
+    private data class Key(val origin: String, val part: PicturePart, val from: Language, val to: Language, val choice: ReaderChoice, val engine: TranslatorChoice)
 
     private val done = LruCache<Key, List<PlacedPatch>>(60)
     private val oneAtATime = Mutex()
@@ -59,15 +60,31 @@ class ComicTranslator(
         }
     }
 
-    suspend fun translate(part: PicturePart, origin: String, from: Language, to: Language, choice: ReaderChoice): List<PlacedPatch> {
-        val key = Key(origin, part, from, to, choice)
-        done.get(key)?.let { return it }
-        return withContext(Dispatchers.Default) {
-            oneAtATime.withLock { work(part, origin, from, to, choice) }
-        }.also { done.put(key, it) }
+    /**
+     * Calls [onStep] after every balloon with the share of the part that is finished, and with the
+     * new patch if there is one. A slow engine can so show each balloon as soon as it is ready.
+     */
+    suspend fun translate(
+        part: PicturePart, origin: String, from: Language, to: Language, choice: ReaderChoice,
+        onStep: suspend (Double, PlacedPatch?) -> Unit,
+    ) {
+        val engine = translator.engine
+        val key = Key(origin, part, from, to, choice, engine)
+        done.get(key)?.let { patches ->
+            patches.forEach { onStep(1.0, it) }
+            return
+        }
+        val patches = withContext(Dispatchers.Default) {
+            oneAtATime.withLock { translator.ahead { work(part, origin, from, to, choice, onStep) } }
+        }
+        // A part that another engine had to finish is worth translating again next time.
+        if (translator.engine == engine) done.put(key, patches)
     }
 
-    private suspend fun work(part: PicturePart, origin: String, from: Language, to: Language, choice: ReaderChoice): List<PlacedPatch> {
+    private suspend fun work(
+        part: PicturePart, origin: String, from: Language, to: Language, choice: ReaderChoice,
+        onStep: suspend (Double, PlacedPatch?) -> Unit,
+    ): List<PlacedPatch> {
         val column = compose(part, origin)
         val painter = BalloonPainter(column.bitmap)
         val started = System.nanoTime()
@@ -76,18 +93,22 @@ class ComicTranslator(
         val readIn = (System.nanoTime() - started) / 1_000_000
         val usualSize = balloons.map { it.lineSize }.sorted()[balloons.size / 2]
 
-        val patches = balloons.mapNotNull { balloon ->
+        suspend fun patchFor(balloon: Balloon): PlacedPatch? {
             // Text on a cut belongs to the part holding its middle; the other part leaves it out.
-            if (balloon.box.centerY !in column.ownTop until column.ownBottom) return@mapNotNull null
-            if (!isWorthTranslating(readBalloon(balloon, from).text, from)) return@mapNotNull null
+            if (balloon.box.centerY !in column.ownTop until column.ownBottom) return null
+            if (!isWorthTranslating(readBalloon(balloon, from).text, from)) return null
             val surface = painter.examine(balloon)
             val (text, wasCapitals) = readBalloon(if (surface.isPlain || balloon.confidence > SURE) balloon else readAgain(balloon, painter.simplify(balloon, surface), from, choice), from)
-            if (!isWorthTranslating(text, from)) return@mapNotNull null
-            if (isArtwork(text, balloon, surface, usualSize, from)) return@mapNotNull null
-            val result = translator.translate(text, from, to)?.trim() ?: return@mapNotNull null
-            if (result.isEmpty() || result.equals(text, ignoreCase = true)) return@mapNotNull null
+            if (!isWorthTranslating(text, from)) return null
+            if (isArtwork(text, balloon, surface, usualSize, from)) return null
+            val result = translator.translate(text, from, to)?.trim() ?: return null
+            if (result.isEmpty() || result.equals(text, ignoreCase = true)) return null
             val lettering = if (wasCapitals) result.uppercase(Locale.forLanguageTag(to.code)) else result
-            painter.paint(balloon, surface, lettering, to, balloons.filter { it !== balloon }.flatMap { it.lines }.map { it.box })?.let { column.place(it) }
+            return painter.paint(balloon, surface, lettering, to, balloons.filter { it !== balloon }.flatMap { it.lines }.map { it.box })?.let { column.place(it) }
+        }
+
+        val patches = balloons.mapIndexedNotNull { i, balloon ->
+            patchFor(balloon).also { onStep((i + 1.0) / balloons.size, it) }
         }
         if (BuildConfig.DEBUG) Log.d("Honya", "$choice: read in $readIn ms, done in ${(System.nanoTime() - started) / 1_000_000} ms, ${patches.size} balloons")
         return patches

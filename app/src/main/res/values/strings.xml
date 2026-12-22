@@ -27,7 +27,7 @@
     <string name="reader_paddle_note">Better with hand lettering and shouted words.</string>
 
     <string name="packs">Language packs</string>
-    <string name="packs_note">Translation runs on this phone. Each pack is about 30 MB and downloads once.</string>
+    <string name="packs_note">For Google ML Kit. Each pack is about 30 MB and downloads once.</string>
     <string name="pack_builtin">Included</string>
     <string name="pack_absent">Not downloaded</string>
     <string name="pack_ready">Ready</string>
@@ -38,6 +38,53 @@
     <string name="pack_delete">Remove %1$s</string>
     <string name="wifi_only">Download on Wi-Fi only</string>
 
+    <string name="engine_title">Translation engine</string>
+    <string name="engine_in_use">In use</string>
+    <string name="engine_mlkit_note">Fast and light on the battery. Needs the language packs below.</string>
+    <string name="engine_hy_note">Understands sentences better. Slower, and warms the phone more.</string>
+    <string name="translation_running">Translating the page</string>
+    <string name="translation_done">Translation finished</string>
+    <string name="rest_hot">The phone is hot, so Hy-MT3 is resting. ML Kit stands in if its language packs are ready.</string>
+    <string name="rest_battery">The battery is low, so Hy-MT3 is resting. ML Kit stands in if its language packs are ready.</string>
+    <string name="rest_broken">Hy-MT3 could not start. ML Kit stands in if its language packs are ready.</string>
+    <string name="hy_absent">Not downloaded, %1$s</string>
+    <string name="hy_downloading">Downloading, %1$d%% of %2$s</string>
+    <string name="hy_waiting">Waiting for the network</string>
+    <string name="hy_checking">Checking the file</string>
+    <string name="hy_unsupported">This phone cannot run it. A 64-bit phone is needed.</string>
+    <string name="hy_no_space">Not enough free space. Free up 1.7 GB and try again.</string>
+    <string name="hy_damaged">The file arrived damaged and was removed. Download it again.</string>
+    <string name="hy_download_confirm">Download Hy-MT3? It takes %1$s of storage and comes from Tencent’s page on Hugging Face. The download continues when you leave the app.</string>
+    <string name="hy_memory_warning">This phone has little memory for it. Other apps may close while it runs.</string>
+    <string name="hy_delete_confirm">Remove Hy-MT3 and free %1$s? You can download it again later.</string>
+    <string name="remove">Remove</string>
+
+    <string name="test_title">Speed test</string>
+    <string name="test_note">Speed, temperature and battery on this phone</string>
+    <string name="test_intro">Honya translates sample balloons without a pause for five minutes. Reading is easier on the phone than this. Keep the app open, the screen stays on by itself. The phone may get warm. If it gets too hot, the test stops. Do not lock the screen.</string>
+    <string name="test_unplug">Unplug the charger first. It changes the temperature and battery numbers.</string>
+    <string name="test_start">Start the test</string>
+    <string name="test_loading">Loading the model and trying different settings. This takes up to a minute.</string>
+    <string name="test_running">%1$s of %2$s, battery at %3$s °C</string>
+    <string name="test_seconds">%1$s seconds per balloon</string>
+    <string name="test_failed">The test stopped: %1$s</string>
+    <string name="test_heat">Stopped early because the phone got too hot.</string>
+    <string name="test_partial">Stopped early, after %1$s. These are the results until then.</string>
+    <string name="test_interrupted">The test ended before there was anything to measure. Leaving the app or locking the screen stops it.</string>
+    <string name="test_closed">Android closed Honya during the test. Copy the details and send them.</string>
+    <string name="test_again">Test again</string>
+    <string name="test_copy">Copy results</string>
+    <string name="test_samples">How it translated</string>
+    <string name="stop_test">Stop the test</string>
+    <string name="seconds">%1$s s</string>
+    <string name="seconds_from_to">%1$s → %2$s s</string>
+    <string name="figure_page">Page with 10 balloons</string>
+    <string name="figure_slowdown">First and last minute</string>
+    <string name="figure_temperature">Battery temperature</string>
+    <string name="figure_battery">Battery used</string>
+    <string name="figure_memory">Memory</string>
+    <string name="figure_loading">Loading the model</string>
+
     <string name="browsing">Browsing</string>
     <string name="search_engine">Search engine</string>
     <string name="clear_data">Clear browsing data</string>
@@ -46,7 +93,7 @@
     <string name="clear">Clear</string>
     <string name="cancel">Cancel</string>
     <string name="cleared">Browsing data cleared</string>
-    <string name="about">Honya %1$s. Translated by Google ML Kit. Comics are read with ML Kit and PP-OCRv6 from PaddleOCR (Apache 2.0).</string>
+    <string name="about">Honya %1$s. Translated by Google ML Kit or by Hy-MT3 from Tencent (Apache 2.0), which runs with llama.cpp (MIT). Comics are read with ML Kit and PP-OCRv6 from PaddleOCR (Apache 2.0).</string>
 
     <string name="address_hint">Search or type an address</string>
     <string name="back">Back</string>
