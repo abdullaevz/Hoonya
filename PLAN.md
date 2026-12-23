@@ -180,6 +180,12 @@ Təklif: OCR-də PP-OCRv6 + ML Kit birlikdə (edildi); tərcümədə ML Kit dər
 
 **0.5.2:** yarıda kəsilən sürət sınağı ölçdüyünü və səbəbini göstərir. Android app-i bağlasa, son ölçü və bağlanma səbəbi növbəti açılışda görünür. İlk real cəhddə (S25+) sınaq başladı, 31 °C-də idi, sonra nəticəsiz başlanğıc ekranına qayıtdı; səbəbi hələ məlum deyil.
 
+**Sürət (0.5.2, Galaxy S25+, ölçülüb):** balon 1.35 s, 10 balonluq səhifə 12.5 s, qızmadan yavaşlama yoxdur (38.3 °C), 5 dəqiqəyə 116 mAh, yaddaş 2.8 GB. Nüvə: 2 = 1.72 s, 4 = 0.95 s, 6 = 0.88 s.
+
+**0.5.3 (sınaqda):** təlimat hər balonda yenidən oxunmur (kompüterdə 1.02 s-dən 0.77 s-yə). Növbəti şəkil cari şəkil tərcümə olunarkən yüklənib oxunur. Ən sürətli 2 nüvə istifadəçinin qərarı ilə işlədilmir. Geri qayıtma nöqtəsi: `add7927` (0.5.2). Telefonda ölçülməyib.
+
+**Müzakirədə:** manqa modu, balonların oxu sırası və əvvəlki balonların kontekst kimi verilməsi, əvvəl ML Kit sonra Hy-MT3.
+
 **Yeni model əlavə etmək:** `TranslatorChoice`-a sətir, `TextTranslator` sinfi, `Translators.pick`, Ayarlarda sətir.
 
 ## 7. Risklər

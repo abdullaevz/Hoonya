@@ -91,14 +91,23 @@ Answer Engine::ask(const std::string & prompt, int max_tokens) {
     tokens.resize(count);
     answer.prompt_tokens = count;
 
-    llama_memory_clear(llama_get_memory(context), true);
+    // The last token is always read again, because the first word of the answer comes from it.
+    int known = 0;
+    while (known < count - 1 && known < (int) held.size() && held[known] == tokens[known]) known++;
+    held.clear();
+    llama_memory_t memory = llama_get_memory(context);
+    if (!llama_memory_seq_rm(memory, 0, known, -1)) {
+        llama_memory_clear(memory, true);
+        known = 0;
+    }
     llama_sampler_reset(sampler);
 
     const int64_t started = llama_time_us();
-    for (int at = 0; at < count; at += BATCH) {
+    for (int at = known; at < count; at += BATCH) {
         answer.error = llama_decode(context, llama_batch_get_one(tokens.data() + at, std::min(BATCH, count - at)));
         if (answer.error != 0) return answer;
     }
+    held = tokens;
     const int64_t read = llama_time_us();
     answer.prompt_us = read - started;
 

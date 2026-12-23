@@ -88,6 +88,7 @@ class PageBridge(
     /** Call when the main frame leaves its page. */
     fun reset() {
         jobs.cancelChildren()
+        comics.forget()
         frames.clear()
         _status.value = PageStatus.Idle
         _progress.value = null
@@ -145,13 +146,8 @@ class PageBridge(
 
     private fun translatePicture(frame: Frame, message: JSONObject) {
         if (message.optString("key") != comicKey(frame)) return
-        val part = PicturePart(
-            url = message.optString("url").take(MAX_ADDRESS),
-            top = message.optDouble("top", 0.0),
-            bottom = message.optDouble("bottom", 1.0),
-            above = message.optString("above").takeUnless { message.isNull("above") },
-            below = message.optString("below").takeUnless { message.isNull("below") },
-        )
+        val part = partOf(message)
+        val next = message.optJSONObject("next")?.let(::partOf)
         val to = settings.direction.target
         val reply = JSONObject().put("k", "img").put("id", message.optInt("id"))
         // The page asks for one picture at a time, so an older request is no longer wanted.
@@ -162,7 +158,7 @@ class PageBridge(
                 val from = comicSource(frame, part)
                 val ready = from != null && from != to && listOf(from, to).all(::isReady)
                 if (ready) {
-                    comics.translate(part, frame.origin, from!!, to, settings.readerChoice) { share, patch ->
+                    comics.translate(part, next, frame.origin, from!!, to, settings.readerChoice) { share, patch ->
                         val step = JSONObject().put("k", "img").put("id", message.optInt("id")).put("more", true).put("share", share)
                         if (patch != null) {
                             shown++
@@ -189,6 +185,14 @@ class PageBridge(
             frame.send(reply)
         }
     }
+
+    private fun partOf(message: JSONObject) = PicturePart(
+        url = message.optString("url").take(MAX_ADDRESS),
+        top = message.optDouble("top", 0.0),
+        bottom = message.optDouble("bottom", 1.0),
+        above = message.optString("above").takeUnless { message.isNull("above") },
+        below = message.optString("below").takeUnless { message.isNull("below") },
+    )
 
     /** Asks each picture in turn until one has enough text to tell the language. */
     private suspend fun comicSource(frame: Frame, part: PicturePart): Language? {

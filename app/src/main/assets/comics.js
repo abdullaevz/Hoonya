@@ -125,15 +125,15 @@ const createComics = (post, isGoingDown, onProgress) => {
     if (!timer) timer = setTimeout(() => { timer = 0; pump(); }, 60);
   };
 
-  const pump = () => {
-    if (!cfg.img || current) return;
+  // The part to translate next, leaving out [except].
+  const nearest = (except) => {
     let best = null;
     for (const [img, page] of pages) {
       if (!img.isConnected) { drop(img); continue; }
       const box = img.getBoundingClientRect();
       if (!box.height) continue;
       for (const part of page.parts) {
-        if (part.asked || (part.bottom === 1 && mustWait(page))) continue;
+        if (part.asked || part === except || (part.bottom === 1 && mustWait(page))) continue;
         const top = box.top + box.height * part.top;
         const bottom = box.top + box.height * part.bottom;
         const below = top > innerHeight;
@@ -142,6 +142,12 @@ const createComics = (post, isGoingDown, onProgress) => {
         if (!best || score < best.score) best = { page, part, score };
       }
     }
+    return best;
+  };
+
+  const pump = () => {
+    if (!cfg.img || current) return;
+    const best = nearest(null);
     if (!best) return;
     placeAll();
     best.part.asked = true;
@@ -149,13 +155,16 @@ const createComics = (post, isGoingDown, onProgress) => {
     ask();
   };
 
+  const describe = ({ page, part }) => ({
+    url: page.src, top: part.top, bottom: part.bottom,
+    above: part.top === 0 ? touching(page, 'above') : null,
+    below: part.bottom === 1 ? touching(page, 'below') : null,
+  });
+
+  // The app reads the part after this one while it translates this one.
   const ask = () => {
-    const { page, part } = current;
-    post({
-      k: 'img', id: current.id, key: cfg.imgKey, url: page.src, top: part.top, bottom: part.bottom,
-      above: part.top === 0 ? touching(page, 'above') : null,
-      below: part.bottom === 1 ? touching(page, 'below') : null,
-    });
+    const next = nearest(current.part);
+    post({ k: 'img', id: current.id, key: cfg.imgKey, ...describe(current), next: next && describe(next) });
   };
 
   // Used when the app cannot load the address itself. The browser refuses this for other sites' pictures.

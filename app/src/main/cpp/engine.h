@@ -3,6 +3,7 @@
 #include <atomic>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 struct llama_model;
 struct llama_context;
@@ -46,6 +47,9 @@ private:
     llama_context * context = nullptr;
     llama_sampler * sampler = nullptr;
     std::atomic<bool> cancelled{false};
+    // The last prompt, which is still in the model's memory. Prompts begin with the same instruction,
+    // so only the part that differs has to be read.
+    std::vector<int32_t> held;
 };
 
 }  // namespace honya

@@ -13,7 +13,12 @@ import app.honya.browser.translate.Language
 import app.honya.browser.translate.LanguageDetector
 import app.honya.browser.translate.PageTranslator
 import app.honya.browser.translate.TranslatorChoice
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -63,9 +68,10 @@ class ComicTranslator(
     /**
      * Calls [onStep] after every balloon with the share of the part that is finished, and with the
      * new patch if there is one. A slow engine can so show each balloon as soon as it is ready.
+     * While this part is translated, [next] is already read, so it does not have to wait for that.
      */
     suspend fun translate(
-        part: PicturePart, origin: String, from: Language, to: Language, choice: ReaderChoice,
+        part: PicturePart, next: PicturePart?, origin: String, from: Language, to: Language, choice: ReaderChoice,
         onStep: suspend (Double, PlacedPatch?) -> Unit,
     ) {
         val engine = translator.engine
@@ -74,44 +80,91 @@ class ComicTranslator(
             patches.forEach { onStep(1.0, it) }
             return
         }
-        val patches = withContext(Dispatchers.Default) {
-            oneAtATime.withLock { translator.ahead { work(part, origin, from, to, choice, onStep) } }
+        val started = System.nanoTime()
+        val early = takeReading(ReadKey(origin, part, from, choice))
+        val patches = translator.ahead {
+            val page = try {
+                early?.await() ?: read(part, origin, from, choice)
+            } finally {
+                early?.cancel()
+            }
+            val waited = (System.nanoTime() - started) / 1_000_000
+            if (next != null && done.get(key.copy(part = next)) == null) readEarly(ReadKey(origin, next, from, choice))
+            withContext(Dispatchers.Default) { letter(page, from, to, onStep) }.also {
+                if (BuildConfig.DEBUG) {
+                    val all = (System.nanoTime() - started) / 1_000_000
+                    Log.d("Honya", "$choice, $engine: read in ${page.readIn} ms${if (early != null) " ahead" else ""}, waited $waited ms, done in $all ms, ${it.size} balloons")
+                }
+            }
         }
         // A part that another engine had to finish is worth translating again next time.
         if (translator.engine == engine) done.put(key, patches)
     }
 
-    private suspend fun work(
-        part: PicturePart, origin: String, from: Language, to: Language, choice: ReaderChoice,
-        onStep: suspend (Double, PlacedPatch?) -> Unit,
-    ): List<PlacedPatch> {
-        val column = compose(part, origin)
-        val painter = BalloonPainter(column.bitmap)
-        val started = System.nanoTime()
-        val balloons = groupIntoBalloons(reader.read(column.bitmap, from, choice), from, painter::isDivided)
-        if (balloons.isEmpty()) return emptyList()
-        val readIn = (System.nanoTime() - started) / 1_000_000
-        val usualSize = balloons.map { it.lineSize }.sorted()[balloons.size / 2]
+    /** Drops what was read ahead for a page the reader has left. */
+    fun forget() {
+        reading?.second?.cancel()
+        reading = null
+    }
 
-        suspend fun patchFor(balloon: Balloon): PlacedPatch? {
-            // Text on a cut belongs to the part holding its middle; the other part leaves it out.
-            if (balloon.box.centerY !in column.ownTop until column.ownBottom) return null
-            if (!isWorthTranslating(readBalloon(balloon, from).text, from)) return null
-            val surface = painter.examine(balloon)
-            val (text, wasCapitals) = readBalloon(if (surface.isPlain || balloon.confidence > SURE) balloon else readAgain(balloon, painter.simplify(balloon, surface), from, choice), from)
-            if (!isWorthTranslating(text, from)) return null
-            if (isArtwork(text, balloon, surface, usualSize, from)) return null
-            val result = translator.translate(text, from, to)?.trim() ?: return null
-            if (result.isEmpty() || result.equals(text, ignoreCase = true)) return null
-            val lettering = if (wasCapitals) result.uppercase(Locale.forLanguageTag(to.code)) else result
-            return painter.paint(balloon, surface, lettering, to, balloons.filter { it !== balloon }.flatMap { it.lines }.map { it.box })?.let { column.place(it) }
-        }
+    private data class ReadKey(val origin: String, val part: PicturePart, val from: Language, val choice: ReaderChoice)
 
-        val patches = balloons.mapIndexedNotNull { i, balloon ->
-            patchFor(balloon).also { onStep((i + 1.0) / balloons.size, it) }
+    /** A balloon whose text is known and only has to be translated. */
+    private class ReadBalloon(val balloon: Balloon, val surface: Surface, val text: String, val wasCapitals: Boolean)
+
+    private class ReadPage(val column: Column, val painter: BalloonPainter, val all: List<Balloon>, val toTranslate: List<ReadBalloon>, val readIn: Long)
+
+    // One part at most, because its picture takes a lot of memory.
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    @Volatile private var reading: Pair<ReadKey, Deferred<ReadPage>>? = null
+
+    private fun readEarly(key: ReadKey) {
+        if (reading?.first == key) return
+        forget()
+        reading = key to background.async { read(key.part, key.origin, key.from, key.choice) }
+    }
+
+    /** The page can ask for another part than expected, for example after a jump. */
+    private fun takeReading(key: ReadKey): Deferred<ReadPage>? {
+        val (known, page) = reading ?: return null
+        reading = null
+        if (known == key) return page
+        page.cancel()
+        return null
+    }
+
+    private suspend fun read(part: PicturePart, origin: String, from: Language, choice: ReaderChoice): ReadPage = withContext(Dispatchers.Default) {
+        oneAtATime.withLock {
+            val started = System.nanoTime()
+            val column = compose(part, origin)
+            val painter = BalloonPainter(column.bitmap)
+            val balloons = groupIntoBalloons(reader.read(column.bitmap, from, choice), from, painter::isDivided)
+            val usualSize = balloons.map { it.lineSize }.sorted().getOrElse(balloons.size / 2) { 0 }
+            val toTranslate = balloons.mapNotNull { balloon ->
+                ensureActive()
+                // Text on a cut belongs to the part holding its middle; the other part leaves it out.
+                if (balloon.box.centerY !in column.ownTop until column.ownBottom) return@mapNotNull null
+                if (!isWorthTranslating(readBalloon(balloon, from).text, from)) return@mapNotNull null
+                val surface = painter.examine(balloon)
+                val (text, wasCapitals) = readBalloon(if (surface.isPlain || balloon.confidence > SURE) balloon else readAgain(balloon, painter.simplify(balloon, surface), from, choice), from)
+                if (!isWorthTranslating(text, from) || isArtwork(text, balloon, surface, usualSize, from)) return@mapNotNull null
+                ReadBalloon(balloon, surface, text, wasCapitals)
+            }
+            ReadPage(column, painter, balloons, toTranslate, (System.nanoTime() - started) / 1_000_000)
         }
-        if (BuildConfig.DEBUG) Log.d("Honya", "$choice: read in $readIn ms, done in ${(System.nanoTime() - started) / 1_000_000} ms, ${patches.size} balloons")
-        return patches
+    }
+
+    private suspend fun letter(page: ReadPage, from: Language, to: Language, onStep: suspend (Double, PlacedPatch?) -> Unit): List<PlacedPatch> {
+        suspend fun patchFor(read: ReadBalloon): PlacedPatch? {
+            val result = translator.translate(read.text, from, to)?.trim() ?: return null
+            if (result.isEmpty() || result.equals(read.text, ignoreCase = true)) return null
+            val lettering = if (read.wasCapitals) result.uppercase(Locale.forLanguageTag(to.code)) else result
+            val others = page.all.filter { it !== read.balloon }.flatMap { it.lines }.map { it.box }
+            return page.painter.paint(read.balloon, read.surface, lettering, to, others)?.let { page.column.place(it) }
+        }
+        return page.toTranslate.mapIndexedNotNull { i, read ->
+            patchFor(read).also { onStep((i + 1.0) / page.toTranslate.size, it) }
+        }
     }
 
     /** Text over a drawing is often misread, so it gets a second look without the drawing. */
