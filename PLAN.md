@@ -2,6 +2,8 @@
 
 Tarix: 2026-12-22
 
+> Bu sənəd ilkin plan və qərarların jurnalıdır, bəzi bölmələri köhnəlib. Cari vəziyyət: [README](README.az.md), [arxitektura](docs/ARCHITECTURE.az.md), [yol xəritəsi](docs/ROADMAP.az.md).
+
 ## 1. Məqsəd
 
 İstifadəçi app-in daxili brauzerində sayt və komiks (manqa, manhwa, manhua, webtoon və bu tərzdə olanlar) oxuyur. Mətn sürüşdürdükcə fasiləsiz tərcümə olunur, səhifənin və komiksin dizaynı qorunur.

@@ -1,0 +1,105 @@
+# Dəyişikliklər
+
+[English](CHANGELOG.md) · **Azərbaycanca**
+
+Ən yeni versiya yuxarıdadır. Commit göstərilməyən versiyalar ayrıca saxlanmayıb, dəyişiklikləri növbəti commit-in içindədir.
+
+## 0.8.1
+
+*23 dekabr 2026 · commit `b288caf`*
+
+- App-in görünən adı **Hoonya** oldu.
+- Paket adı `app.honya.browser` olaraq qaldı ki, yeniləmədə ayarlar və yüklənmiş model itməsin.
+
+## 0.8.0
+
+*23 dekabr 2026 · 0.8.1 ilə birlikdə commit olunub*
+
+**Səhifə sırası**
+- Ekrandakı səhifə həmişə birinci oxunur, sürüşdürəndə növbə yenidən qurulur.
+- İlk səhifələrin gec tapılması düzəldi: şəkillərin yüklənmə xəbəri səhv yerdən dinlənirdi.
+- Ekrandakı şəkil hələ yüklənirsə, aşağıdakılar onu ən çox 4 saniyə gözləyir.
+- Aralıqsız düzülmüş manqa səhifələrində tərs götürülən oxu yönü düzəldi.
+
+**Rəsm üstündəki yazı**
+- Bütün düzbucaq yox, yalnız hərflər və konturu silinir, altı ətrafdakı naxışla doldurulur.
+- Yeni yazı rəngini, konturunu və əyriliyini orijinaldan götürür.
+- Gemini səs effektini, paltar yazısını və su nişanını tanıyıb toxunmadan saxlayır.
+
+## 0.7.0
+
+*23 dekabr 2026 · 0.8.1 ilə birlikdə commit olunub*
+
+- Gemini ilə 10 səhifə 50-70 saniyə əvəzinə **13.6-14.4 saniyəyə** hazır olur (kompüterdə ölçülüb).
+- İlk iki səhifə tək, sonrakılar üç-üç göndərilir, eyni anda iki sorğu gedir.
+- Model 1.5 saniyədə cavaba başlamasa, növbəti model də soruşulur.
+- Balonlar cavab yazıldıqca bir-bir görünür.
+- Ayarlarda Gemini modeli seçimi və son səhifənin vaxt göstəricisi.
+
+## 0.6.0
+
+*23 dekabr 2026 · 0.8.1 ilə birlikdə commit olunub*
+
+- Üçüncü tərcümə sistemi: **Google Gemini**, yalnız komikslər üçün.
+- Səhifənin balonları oxu sırası ilə birlikdə göndərilir, əvvəlki səhifənin son 5 balonu kontekst olur.
+- Ayarlarda "Okuma yönü": avtomatik, sağdan sola, soldan sağa.
+- API açarı Ayarlarda yoxlanır və telefonda şifrəli saxlanır.
+
+## 0.5.3
+
+*23 dekabr 2026 · commit `486eaaa`*
+
+- Hy-MT3 göstərişi hər balonda yenidən oxumur: kompüterdə balon 1.02 saniyədən 0.77 saniyəyə düşdü.
+- Bir şəkil tərcümə olunarkən növbətisi yüklənib oxunur.
+
+## 0.5.2
+
+*23 dekabr 2026 · commit `add7927`*
+
+- Yarımçıq kəsilən sürət testi ölçdüyünü və dayanma səbəbini göstərir.
+
+## 0.5.1
+
+*0.5.2 ilə birlikdə commit olunub*
+
+- Sürət testi başlayanda ekranın donması düzəldi.
+- Testi dayandırmaq artıq "model cavab vermədi" xətası kimi yazılmır.
+
+## 0.5.0
+
+*0.5.2 ilə birlikdə commit olunub*
+
+- Ayarlarda tərcümə sistemi seçimi: ML Kit və **Hy-MT3**.
+- Telefon qızanda və ya batareya azalanda Hy-MT3 dincəlir, yerinə ML Kit işləyir.
+- Brauzerin altında tərcümənin tərəqqi xətti.
+- Səhifədəki bütün komiks şəkilləri sürüşdürmədən, yaxından uzağa tərcümə olunur.
+
+## 0.4.0
+
+*0.5.2 ilə birlikdə commit olunub*
+
+- Hy-MT3 modeli Ayarlardan yüklənir, llama.cpp app-ə daxil edilib.
+- 5 dəqiqəlik sürət, temperatur və batareya testi.
+
+## 0.3.1
+
+*22 dekabr 2026 · commit `15ef82b`, sonra 0.3.0-a qaytarılıb (`003a2fd`)*
+
+- Seçilməyən mətn oxuyucusunu yaddaşdan çıxarırdı. İstənilmədiyi üçün geri götürüldü.
+
+## 0.3.0
+
+- İkinci mətn oxuyucusu: **PP-OCRv6 small**. Ayarlarda ikisi birlikdə (defolt) və ya yalnız biri seçilir.
+
+## 0.2.0
+
+- Komiks tərcüməsi: balonların tapılması, yazının silinməsi, tərcümənin yerləşdirilməsi.
+- Uzun webtoon zolaqları, iki şəkil arasında kəsilən balonlar və şaquli yapon yazısı.
+
+## 0.1.1
+
+- Link olan cümlələr bütöv tərcümə olunur, linklər yerində qalır.
+
+## 0.1.0
+
+- İlk versiya: brauzer, Ayarlar və sayt mətninin sürüşdürdükcə tərcüməsi.
