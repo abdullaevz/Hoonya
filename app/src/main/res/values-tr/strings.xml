@@ -25,6 +25,39 @@
     <string name="reader_paddle">PP-OCRv6</string>
     <string name="reader_paddle_note">El yazısı ve haykırışlarda daha iyidir.</string>
 
+    <string name="reading_direction">Okuma yönü</string>
+    <string name="direction_auto">Otomatik</string>
+    <string name="direction_auto_note">Sayfalar sağdan sola, kaydırmalı şeritler soldan sağa.</string>
+    <string name="direction_rtl">Sağdan sola</string>
+    <string name="direction_ltr">Soldan sağa</string>
+    <string name="engine_gemini_note">Çizgi roman sayfasını bütün olarak anlar. İnternet gerekir, çizgi romandaki yazı Google’a gönderilir. Sitenin geri kalanını ML Kit çevirir.</string>
+    <string name="gemini_model">Gemini modeli</string>
+    <string name="model_standard">Hoonya standart</string>
+    <string name="model_standard_note">Önerilen. 3.1 Flash-Lite ile başlar, yavaşlarsa 3.5 Flash-Lite veya Helium’a geçer.</string>
+    <string name="model_flash_lite_31_note">En hızlısı, sayfa başına genelde 1-2 saniye. Yanlış okunan sözcükleri iyi düzeltir.</string>
+    <string name="model_flash_lite_35_note">Google’ın yoğunluğuna göre sayfa başına 1-6 saniye.</string>
+    <string name="model_helium_note">Sayfa başına 2-6 saniye. Anlatımı iyidir.</string>
+    <string name="model_helium_4_note">Sayfa başına 2-5 saniye. Anlatımı iyidir.</string>
+    <string name="model_hydrogen_4_note">Sayfa başına 2-9 saniye.</string>
+    <string name="model_flash_35_note">En doğal anlatım, ama sayfa başına 4-23 saniye ve sık sık yoğun.</string>
+    <string name="model_flash_36_note">Doğal anlatım. Sayfa başına yaklaşık 8 saniye ve sık sık yoğun.</string>
+    <string name="gemini_timing">Son sayfa: %1$s sn’de okundu, ilk balon %2$s sn, tamamı %3$s sn sonra geldi. %4$s</string>
+    <string name="gemini_key">Gemini API anahtarı</string>
+    <string name="gemini_key_none">Girilmedi</string>
+    <string name="gemini_key_own">Kendi anahtarın, %1$s</string>
+    <string name="gemini_key_built_in">Uygulamadaki anahtar, %1$s</string>
+    <string name="gemini_key_help">aistudio.google.com adresinde ücretsiz anahtar oluştur. Bu telefonda şifreli saklanır.</string>
+    <string name="gemini_key_new">Yeni anahtar</string>
+    <string name="gemini_key_save">Dene ve kaydet</string>
+    <string name="gemini_key_checking">Deneniyor</string>
+    <string name="gemini_key_wrong">Google bu anahtarı kabul etmedi.</string>
+    <string name="gemini_key_offline">Google’a ulaşılamadı. Yeniden dene.</string>
+    <string name="gemini_key_reset">Uygulamadaki anahtara dön</string>
+    <string name="gemini_problem_key">Google, Gemini anahtarını kabul etmiyor. ML Kit çeviriyor. Anahtarı ayarlardan değiştir.</string>
+    <string name="gemini_problem_limit">Ücretsiz Gemini hakkı şimdilik doldu. Bu sırada ML Kit çeviriyor.</string>
+    <string name="gemini_problem_busy">Gemini şu an çok yoğun. Bu sırada ML Kit çeviriyor.</string>
+    <string name="gemini_problem_offline">Gemini’ye ulaşılamıyor. Bu sırada ML Kit çeviriyor.</string>
+
     <string name="packs">Dil paketleri</string>
     <string name="packs_note">Google ML Kit için gerekir. Her paket yaklaşık 30 MB, bir kez indirilir.</string>
     <string name="pack_builtin">Uygulamada var</string>
@@ -60,7 +93,7 @@
 
     <string name="test_title">Hız testi</string>
     <string name="test_note">Bu telefonda hız, sıcaklık ve pil</string>
-    <string name="test_intro">Honya beş dakika boyunca durmadan örnek balonlar çevirir. Kitap okumak telefonu bu kadar yormaz. Uygulamayı açık tut, ekran kendiliğinden açık kalır. Telefon ısınabilir. Fazla ısınırsa test durur. Ekranı kilitleme.</string>
+    <string name="test_intro">Hoonya beş dakika boyunca durmadan örnek balonlar çevirir. Kitap okumak telefonu bu kadar yormaz. Uygulamayı açık tut, ekran kendiliğinden açık kalır. Telefon ısınabilir. Fazla ısınırsa test durur. Ekranı kilitleme.</string>
     <string name="test_unplug">Önce şarjdan çıkar. Şarj, sıcaklık ve pil sonuçlarını değiştirir.</string>
     <string name="test_start">Testi başlat</string>
     <string name="test_loading">Model yükleniyor ve farklı ayarlar deneniyor. Bu en fazla bir dakika sürer.</string>
@@ -70,7 +103,7 @@
     <string name="test_heat">Telefon fazla ısındığı için erken durdu.</string>
     <string name="test_partial">Erken durdu, %1$s sonra. Bunlar o ana kadarki sonuçlar.</string>
     <string name="test_interrupted">Test, ölçüm başlamadan bitti. Uygulamadan çıkmak veya ekranı kilitlemek testi durdurur.</string>
-    <string name="test_closed">Android, test sırasında Honya’yı kapattı. Ayrıntıları kopyalayıp gönder.</string>
+    <string name="test_closed">Android, test sırasında Hoonya’yı kapattı. Ayrıntıları kopyalayıp gönder.</string>
     <string name="test_again">Yeniden test et</string>
     <string name="test_copy">Sonuçları kopyala</string>
     <string name="test_samples">Nasıl çevirdi</string>
@@ -92,7 +125,7 @@
     <string name="clear">Temizle</string>
     <string name="cancel">Vazgeç</string>
     <string name="cleared">Tarama verileri temizlendi</string>
-    <string name="about">Honya %1$s. Çeviri: Google ML Kit veya Tencent’in Hy-MT3 modeli (Apache 2.0), llama.cpp (MIT) ile çalışır. Çizgi roman yazılarını ML Kit ve PaddleOCR projesinin PP-OCRv6 modeli okur (Apache 2.0).</string>
+    <string name="about">Hoonya %1$s. Çeviri: Google ML Kit veya Tencent’in Hy-MT3 modeli (Apache 2.0), llama.cpp (MIT) ile çalışır. Çizgi roman yazılarını ML Kit ve PaddleOCR projesinin PP-OCRv6 modeli okur (Apache 2.0).</string>
 
     <string name="address_hint">Ara veya adres yaz</string>
     <string name="back">Geri</string>
@@ -114,8 +147,8 @@
     <string name="need_packs">Gereken dil paketi: %1$s</string>
     <string name="download">İndir</string>
     <string name="same_language">Bu sayfa zaten şu dilde: %1$s.</string>
-    <string name="unsupported_language">Honya bu sayfanın dilini henüz çeviremiyor.</string>
+    <string name="unsupported_language">Hoonya bu sayfanın dilini henüz çeviremiyor.</string>
     <string name="webview_old">Sayfaları çevirmek için Play Store’dan Android System WebView’u güncelle.</string>
-    <string name="no_downloads">Honya henüz dosya indiremiyor. “Başka tarayıcıda aç” seçeneğini kullan.</string>
+    <string name="no_downloads">Hoonya henüz dosya indiremiyor. “Başka tarayıcıda aç” seçeneğini kullan.</string>
     <string name="no_app">Bu bağlantıyı açabilecek uygulama yok.</string>
 </resources>

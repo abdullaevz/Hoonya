@@ -79,6 +79,8 @@ import app.honya.browser.browser.PageStatus
 import app.honya.browser.browser.resolveAddress
 import app.honya.browser.data.Settings
 import app.honya.browser.engine.Rest
+import app.honya.browser.gemini.GeminiProblem
+import app.honya.browser.translate.TranslatorChoice
 import app.honya.browser.translate.Language
 import app.honya.browser.translate.PackState
 import kotlinx.coroutines.flow.StateFlow
@@ -96,6 +98,7 @@ fun BrowserScreen(
     browser: BrowserController,
     bridge: PageBridge,
     resting: StateFlow<Rest?>,
+    geminiProblem: StateFlow<GeminiProblem?>,
     settings: Settings,
     packs: Map<Language, PackState>,
     onChange: ((Settings) -> Settings) -> Unit,
@@ -105,12 +108,13 @@ fun BrowserScreen(
     val status by bridge.status.collectAsStateWithLifecycle()
     val progress by bridge.progress.collectAsStateWithLifecycle()
     val rest by resting.collectAsStateWithLifecycle()
+    val problem by geminiProblem.collectAsStateWithLifecycle()
     BackHandler { if (!browser.goBack()) onLeave() }
 
     Column(Modifier.fillMaxSize()) {
         TopBar(browser, status, settings, onChange)
         if (browser.showsPage) {
-            Notice(browser.canTranslate, status, rest, packs, onDownload)
+            Notice(browser.canTranslate, status, rest, problem.takeIf { settings.translator == TranslatorChoice.Gemini }, packs, onDownload)
             Page(browser, Modifier.weight(1f))
             TranslationLine(progress.takeIf { status is PageStatus.Translating })
         } else {
@@ -350,6 +354,7 @@ private fun Notice(
     canTranslate: Boolean,
     status: PageStatus,
     rest: Rest?,
+    problem: GeminiProblem?,
     packs: Map<Language, PackState>,
     onDownload: (Language) -> Unit,
 ) {
@@ -362,6 +367,14 @@ private fun Notice(
         missing.isNotEmpty() -> stringResource(R.string.need_packs, missing.joinToString { it.nativeName })
         status is PageStatus.SameLanguage -> stringResource(R.string.same_language, status.language.nativeName)
         status == PageStatus.Unsupported -> stringResource(R.string.unsupported_language)
+        status is PageStatus.Translating && problem != null -> stringResource(
+            when (problem) {
+                GeminiProblem.Key -> R.string.gemini_problem_key
+                GeminiProblem.Limit -> R.string.gemini_problem_limit
+                GeminiProblem.Busy -> R.string.gemini_problem_busy
+                GeminiProblem.Offline -> R.string.gemini_problem_offline
+            },
+        )
         status is PageStatus.Translating && rest != null -> stringResource(
             when (rest) {
                 Rest.Hot -> R.string.rest_hot

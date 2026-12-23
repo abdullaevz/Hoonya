@@ -6,6 +6,7 @@ import androidx.webkit.JavaScriptReplyProxy
 import app.honya.browser.comics.ComicTranslator
 import app.honya.browser.comics.PicturePart
 import app.honya.browser.comics.PictureStore
+import app.honya.browser.comics.ReadingStyle
 import app.honya.browser.data.Settings
 import app.honya.browser.translate.Detection
 import app.honya.browser.translate.Language
@@ -22,6 +23,8 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -63,7 +66,12 @@ class PageBridge(
         /** The languages and engine its texts are being translated with. */
         var work = ""
         val texts = SupervisorJob(jobs)
-        var picture: Job? = null
+
+        /** The pictures being translated by the number of their request, and the settings they were asked with. */
+        val pictures = mutableMapOf<Int, Job>()
+        val positions = mutableMapOf<Int, ComicTranslator.Position>()
+        var pictureWork = ""
+        val detecting = Mutex()
     }
 
     private val jobs = SupervisorJob(scope.coroutineContext[Job])
@@ -107,6 +115,10 @@ class PageBridge(
             "detect" -> detect(frame, message.optString("text").take(2000), message.optString("lang"))
             "tr" -> translate(frame, message)
             "img" -> translatePicture(frame, message)
+            "stop" -> frame.pictures.remove(message.optInt("id"))?.cancel()
+            "view" -> message.optJSONObject("ids")?.let { ids ->
+                frame.positions.forEach { (id, position) -> position.distance = ids.optInt("$id", position.distance).coerceIn(0, FAR) }
+            }
             "px" -> keepPixels(frame, message)
             "prog" -> if (frame.isMain) _progress.value = shareOf(message.optDouble("done"), message.optDouble("total"))
         }
@@ -149,17 +161,22 @@ class PageBridge(
         val part = partOf(message)
         val next = message.optJSONObject("next")?.let(::partOf)
         val to = settings.direction.target
-        val reply = JSONObject().put("k", "img").put("id", message.optInt("id"))
-        // The page asks for one picture at a time, so an older request is no longer wanted.
-        frame.picture?.cancel()
-        frame.picture = scope.launch(jobs) {
+        val id = message.optInt("id")
+        if (frame.pictures.size >= MAX_PICTURES && id !in frame.pictures) return
+        val position = ComicTranslator.Position(message.optInt("place"), message.optInt("far").coerceIn(0, FAR))
+        frame.positions.keys.retainAll(frame.pictures.keys)
+        frame.positions[id] = position
+        val reply = JSONObject().put("k", "img").put("id", id)
+        // The page repeats a request after sending the picture itself.
+        frame.pictures.remove(id)?.cancel()
+        val job = scope.launch(jobs) {
             var shown = 0
             try {
-                val from = comicSource(frame, part)
+                val from = comicSource(frame, part, position)
                 val ready = from != null && from != to && listOf(from, to).all(::isReady)
                 if (ready) {
-                    comics.translate(part, next, frame.origin, from!!, to, settings.readerChoice) { share, patch ->
-                        val step = JSONObject().put("k", "img").put("id", message.optInt("id")).put("more", true).put("share", share)
+                    comics.translate(part, next, position, frame.origin, from!!, to, ReadingStyle(settings.readerChoice, settings.readingDirection)) { share, patch ->
+                        val step = JSONObject().put("k", "img").put("id", id).put("more", true).put("share", share)
                         if (patch != null) {
                             shown++
                             step.put(
@@ -182,8 +199,10 @@ class PageBridge(
             } catch (_: OutOfMemoryError) {
                 // The balloons that are ready stay.
             }
+            frame.pictures.remove(id)
             frame.send(reply)
         }
+        if (job.isActive) frame.pictures[id] = job
     }
 
     private fun partOf(message: JSONObject) = PicturePart(
@@ -195,11 +214,14 @@ class PageBridge(
     )
 
     /** Asks each picture in turn until one has enough text to tell the language. */
-    private suspend fun comicSource(frame: Frame, part: PicturePart): Language? {
+    private suspend fun comicSource(frame: Frame, part: PicturePart, position: ComicTranslator.Position): Language? {
         settings.direction.source?.let { return it }
-        if (frame.comics == null || frame.comics == Detection.Unknown) {
-            frame.comics = comics.detectLanguage(part, frame.origin, settings.readerChoice)
-            configure(frame)
+        // Several pictures can arrive together, and the first one answers for all.
+        frame.detecting.withLock {
+            if (frame.comics == null || frame.comics == Detection.Unknown) {
+                frame.comics = comics.detectLanguage(part, frame.origin, settings.readerChoice, position)
+                configure(frame)
+            }
         }
         return (frame.comics as? Detection.Found)?.language
     }
@@ -214,11 +236,13 @@ class PageBridge(
         val from = settings.direction.source ?: (frame.comics as? Detection.Found)?.language
         // The key changes when a missing pack arrives or another reader is chosen, so the page asks again.
         val missing = listOfNotNull(from, settings.direction.target).count { !isReady(it) }
-        return "${settings.direction.source?.code}>${settings.direction.target.code}#$missing#${settings.readerChoice}#${settings.translator}"
+        return "${settings.direction.source?.code}>${settings.direction.target.code}#$missing#${settings.readerChoice}#${settings.readingDirection}#${settings.translator}#${settings.geminiModel}"
     }
 
     /** Language packs belong to ML Kit. Other engines know all languages by themselves. */
     private fun isReady(language: Language) = !settings.translator.needsPacks || packs[language].isUsable
+
+    private fun isReadyForPages(language: Language) = !settings.translator.pagesNeedPacks || packs[language].isUsable
 
     private fun sourceFor(frame: Frame) =
         settings.direction.source ?: (frame.detection as? Detection.Found)?.language
@@ -226,7 +250,7 @@ class PageBridge(
     private fun configure(frame: Frame) {
         val from = sourceFor(frame)
         val to = settings.direction.target
-        val missing = listOfNotNull(from, to).filterNot(::isReady)
+        val missing = listOfNotNull(from, to).filterNot(::isReadyForPages)
         val on = settings.autoTranslate && from != null && from != to && missing.isEmpty()
         val showComics = settings.autoTranslate && settings.translateComics
         val mustDetect = settings.autoTranslate && settings.direction.source == null &&
@@ -239,6 +263,12 @@ class PageBridge(
             frame.texts.cancelChildren()
             frame.work = work
         }
+        val pictureWork = comicKey(frame)
+        if (pictureWork != frame.pictureWork) {
+            frame.pictures.values.toList().forEach { it.cancel() }
+            frame.pictures.clear()
+            frame.pictureWork = pictureWork
+        }
         frame.send(
             JSONObject()
                 .put("k", "cfg")
@@ -248,7 +278,8 @@ class PageBridge(
                 .put("src", if (from != null && from != to) from.code else JSONObject.NULL)
                 .put("detect", mustDetect)
                 .put("img", showComics)
-                .put("imgKey", comicKey(frame)),
+                .put("imgKey", pictureWork)
+                .put("flight", comics.partsAtOnce),
         )
         if (!frame.isMain) return
         val comic = (frame.comics as? Detection.Found)?.language?.takeIf { showComics && it != to }
@@ -275,6 +306,8 @@ class PageBridge(
     private companion object {
         const val MAX_FRAMES = 40
         const val MAX_BATCH = 32
+        const val MAX_PICTURES = 8
+        const val FAR = 1_000_000
         const val MAX_LINKS = 60
         const val MAX_ADDRESS = 8000
         const val MAX_PIXELS = 40_000_000

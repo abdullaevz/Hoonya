@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.honya.browser.comics.ReaderChoice
+import app.honya.browser.comics.ReadingDirection
+import app.honya.browser.gemini.GeminiModel
 import app.honya.browser.translate.Direction
 import app.honya.browser.translate.Language
 import app.honya.browser.translate.TranslatorChoice
@@ -24,7 +26,9 @@ data class Settings(
     val autoTranslate: Boolean = true,
     val translateComics: Boolean = true,
     val readerChoice: ReaderChoice = ReaderChoice.Both,
+    val readingDirection: ReadingDirection = ReadingDirection.Auto,
     val translator: TranslatorChoice = TranslatorChoice.MlKit,
+    val geminiModel: GeminiModel = GeminiModel.Standard,
     val wifiOnly: Boolean = true,
     val searchEngine: SearchEngine = SearchEngine.Google,
 )
@@ -42,7 +46,9 @@ class SettingsStore(context: Context) {
             autoTranslate = saved[AUTO] ?: default.autoTranslate,
             translateComics = saved[COMICS] ?: default.translateComics,
             readerChoice = ReaderChoice.entries.firstOrNull { it.name == saved[READER] } ?: default.readerChoice,
+            readingDirection = ReadingDirection.entries.firstOrNull { it.name == saved[READING_DIRECTION] } ?: default.readingDirection,
             translator = TranslatorChoice.entries.firstOrNull { it.name == saved[TRANSLATOR] } ?: default.translator,
+            geminiModel = GeminiModel.entries.firstOrNull { it.name == saved[GEMINI_MODEL] } ?: default.geminiModel,
             wifiOnly = saved[WIFI_ONLY] ?: default.wifiOnly,
             searchEngine = SearchEngine.entries.firstOrNull { it.name == saved[SEARCH] } ?: default.searchEngine,
         )
@@ -55,7 +61,9 @@ class SettingsStore(context: Context) {
             it[AUTO] = settings.autoTranslate
             it[COMICS] = settings.translateComics
             it[READER] = settings.readerChoice.name
+            it[READING_DIRECTION] = settings.readingDirection.name
             it[TRANSLATOR] = settings.translator.name
+            it[GEMINI_MODEL] = settings.geminiModel.name
             it[WIFI_ONLY] = settings.wifiOnly
             it[SEARCH] = settings.searchEngine.name
         }
@@ -67,7 +75,9 @@ class SettingsStore(context: Context) {
         val AUTO = booleanPreferencesKey("auto_translate")
         val COMICS = booleanPreferencesKey("translate_comics")
         val READER = stringPreferencesKey("comic_reader")
+        val READING_DIRECTION = stringPreferencesKey("reading_direction")
         val TRANSLATOR = stringPreferencesKey("translator")
+        val GEMINI_MODEL = stringPreferencesKey("gemini_model")
         val WIFI_ONLY = booleanPreferencesKey("wifi_only")
         val SEARCH = stringPreferencesKey("search_engine")
     }

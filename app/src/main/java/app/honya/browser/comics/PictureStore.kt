@@ -11,6 +11,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
 
 /** A downloaded picture that can be opened one part at a time, since webtoon strips are very tall. */
 class Picture(private val bytes: ByteArray) {
@@ -58,9 +59,14 @@ class PictureStore(private val userAgent: () -> String) {
         override fun sizeOf(key: String, value: Picture) = value.size
     }
 
+    private val downloads = ConcurrentHashMap<String, Any>()
+
     fun get(url: String, origin: String): Picture {
         val key = "$origin|$url"
-        return cache.get(key) ?: Picture(download(url, origin)).also { cache.put(key, it) }
+        // Two parts of one picture must not download it twice.
+        return synchronized(downloads.getOrPut(key) { Any() }) {
+            cache.get(key) ?: Picture(download(url, origin)).also { cache.put(key, it) }
+        }.also { downloads.remove(key) }
     }
 
     /** For pictures the page made itself, which have no address the app could load. */

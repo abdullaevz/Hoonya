@@ -72,7 +72,7 @@ class ModelStore(private val context: Context, private val scope: CoroutineScope
         }
         forget()
         val request = DownloadManager.Request(Uri.parse(ADDRESS))
-            .setTitle("Honya: Hy-MT3")
+            .setTitle("Hoonya: Hy-MT3")
             .setAllowedOverMetered(!wifiOnly)
             .setAllowedOverRoaming(false)
             .setDestinationInExternalFilesDir(context, FOLDER, PARTIAL)

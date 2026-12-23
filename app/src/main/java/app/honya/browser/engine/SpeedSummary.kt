@@ -6,7 +6,7 @@ import java.util.Locale
 fun summaryOf(report: SpeedReport): String = with(report) {
     fun Double.short() = String.format(Locale.ROOT, "%.2f", this)
     listOfNotNull(
-        "Honya Hy-MT3" + if (isPartial) ", STOPPED EARLY" else "",
+        "Hoonya Hy-MT3" + if (isPartial) ", STOPPED EARLY" else "",
         phone,
         processor,
         "balloon: ${balloonSeconds.short()} s (${tokensPerSecond.short()} tokens/s), ${laps.size} balloons in ${minutes.short()} min",

@@ -184,6 +184,12 @@ Təklif: OCR-də PP-OCRv6 + ML Kit birlikdə (edildi); tərcümədə ML Kit dər
 
 **0.5.3 (sınaqda):** təlimat hər balonda yenidən oxunmur (kompüterdə 1.02 s-dən 0.77 s-yə). Növbəti şəkil cari şəkil tərcümə olunarkən yüklənib oxunur. Ən sürətli 2 nüvə istifadəçinin qərarı ilə işlədilmir. Geri qayıtma nöqtəsi: `add7927` (0.5.2). Telefonda ölçülməyib.
 
+**Gemini (0.6.0, telefonda yoxlanmayıb):** üçüncü tərcümə sistemi, yalnız komikslər. Səhifənin balonları oxu sırası ilə bir JSON sorğusunda gedir, əvvəlki səhifənin son 5 balonu kontekst kimi əlavə olunur. Model sırası: `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, sonra ML Kit. Sayt mətnini ML Kit tərcümə edir. Açar: `local.properties` faylında `gemini.api.key` (Git-ə düşmür, amma APK-dan oxuna bilər) və ya Ayarlarda şifrəli. Oxu sırası panelləri ağ aralıqlarla tapır, istiqamət Ayarlarda seçilir. Sonraya: adlar siyahısı, 25-50 balonluq qruplar, modellərin müqayisəsi.
+
+**Gemini sürəti (0.7.0, telefonda yoxlanmayıb):** 10 ardıcıl səhifə, kompüterdə, oxuma şərti 1 s/səhifə. Köhnə üsul (səhifə-səhifə, `3.5-flash-lite`, "low"): 50-70 s. Yeni üsul: 13.6-14.4 s. Yeni üsul: ilk 2 səhifə və ekrandakı tək, sonrakılar 3-lük qrup, 2 paralel sorğu, "minimal" düşünmə, axınla cavab. Sıra: `3.1-flash-lite`, `3.5-flash-lite`, `gemini-helium`; 1.5 s-də balon gəlməsə növbəti modelə də göndərilir, yarıda 3 s susan modelin qalanı başqasına keçir. Ayarlarda model seçimi, defolt "Honya standart". Açıq qalan: adlar siyahısı (Carrot/Havuç qarışır), rəsm üstündəki yazının silinməsi.
+
+**Sıra və fon (0.8.0, telefonda yoxlanmayıb):** şəkillərin yüklənməsi `document`-dən dinlənir (`window`-a bu xəbər gəlmir, ona görə ilk səhifələr gec tapılırdı). Oxuma növbəsi (`TurnQueue`) ekrandakını, sonra yuxarıdakını önə alır, sürüşdürəndə yenilənir; yükləmələr paraleldir. Rəsm üstündəki yazıda yalnız hərf və kontur silinir (`TextEraser`), altı ətrafdakı naxışla doldurulur (`Inpainter`). Yazının rəngi, konturu və əyriliyi orijinaldan götürülür. Gemini səs effektini, paltar yazısını və su nişanını `skip` ilə ayırır.
+
 **Müzakirədə:** manqa modu, balonların oxu sırası və əvvəlki balonların kontekst kimi verilməsi, əvvəl ML Kit sonra Hy-MT3.
 
 **Yeni model əlavə etmək:** `TranslatorChoice`-a sətir, `TextTranslator` sinfi, `Translators.pick`, Ayarlarda sətir.

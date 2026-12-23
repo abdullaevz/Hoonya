@@ -126,21 +126,32 @@ class BalloonPainter(private val page: Bitmap) {
         }
     }
 
-    /** [others] are the lines of the other balloons, which must stay untouched. */
-    fun paint(balloon: Balloon, surface: Surface, text: String, language: Language, others: List<Box> = emptyList()): Patch? {
+    /** Takes text off the art it is drawn on. That takes a moment, so it is done while the translation is on its way. */
+    fun erase(balloon: Balloon, surface: Surface): Erased =
+        TextEraser(surface.pixels, surface.crop.width, surface.crop.height).erase(shapesIn(balloon, surface.crop), balloon.lineSize)
+
+    private fun shapesIn(balloon: Balloon, crop: Box) = (balloon.lines + balloon.notes).map { line ->
+        line.shape.let { LetterLine(it.centerX - crop.left, it.centerY - crop.top, it.width, it.height, it.angle) }
+    }
+
+    /** [erased] is needed for text on art, see erase(). [others] are the lines of the other balloons, which must stay untouched. */
+    fun paint(balloon: Balloon, surface: Surface, erased: Erased?, text: String, language: Language, others: List<Box> = emptyList()): Patch? {
         val crop = surface.crop
         val width = crop.width
         val height = crop.height
         val size = balloon.lineSize
-        val cleaned = IntArray(width * height) // transparent where the page stays as it is
-        val ink = if (surface.isPlain) wipe(balloon, surface, cleaned, others) else smooth(balloon, surface, cleaned)
+        val onArt = if (surface.isPlain) null else erased ?: erase(balloon, surface)
+        val cleaned = onArt?.pixels ?: IntArray(width * height) // transparent where the page stays as it is
+        val ink = onArt?.ink ?: wipe(balloon, surface, cleaned, others)
 
         val start = balloon.box.moveInto(crop)
         val area = if (surface.isPlain) spread(start, balloon, surface, cleaned) else start.grow(size / 3).clip(Box(0, 0, width, height))
         if (area.width < 8 || area.height < 8) return null
 
         val layer = Bitmap.createBitmap(cleaned, width, height, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true)
-        val written = write(Canvas(layer), text, area, size, ink, language, outlined = !surface.isPlain)
+        val outline = if (onArt == null) null else onArt.outline ?: if (luminance(ink) > 128) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+        val written = write(Canvas(layer), text, if (balloon.angle == 0f) area else straightened(balloon, crop, size), size, ink, language, outline, balloon.angle)
+            .clip(Box(0, 0, width, height))
 
         var used = written
         // Letters found beside the lines were cleaned too, see wipe().
@@ -203,70 +214,11 @@ class BalloonPainter(private val page: Bitmap) {
             out[i] = opaque(surface.background)
             around(i, width, height) { if (inside[it] && !keep[it]) out[it] = opaque(surface.background) }
         }
+        // Letters with an outline have two colors, and the mean of both would be a dull grey.
+        TextEraser(surface.pixels, width, height).inkOf(shapesIn(balloon, surface.crop), size)?.let { return it }
         val fallback = if (surface.isDark) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
         if (n == 0 || strongest < 80) return fallback
         return opaque(((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (b / n).toInt())
-    }
-
-    /** Text drawn straight on the art: fills its place with the colors around it. Returns the ink color. */
-    private fun smooth(balloon: Balloon, surface: Surface, out: IntArray): Int {
-        val width = surface.crop.width
-        val height = surface.crop.height
-        val hole = BooleanArray(width * height)
-        var dark = 0
-        var light = 0
-        for (box in boxesOf(balloon, max(2, balloon.lineSize / 5), surface.crop)) {
-            for (y in box.top until box.bottom) for (x in box.left until box.right) {
-                val i = y * width + x
-                hole[i] = true
-                val shade = luminance(surface.pixels[i])
-                if (shade < 70) dark++ else if (shade > 200) light++
-            }
-        }
-        val filled = fillHoles(surface.pixels, hole, width, height)
-        for (i in hole.indices) if (hole[i]) out[i] = opaque(filled[i])
-        return if (light > dark * 3) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
-    }
-
-    /** Averages known pixels into ever smaller pictures, then fills the holes back from those. */
-    private fun fillHoles(pixels: IntArray, hole: BooleanArray, width: Int, height: Int): IntArray {
-        if (hole.none { it }) return pixels
-        if (width <= 1 && height <= 1) return pixels
-        val halfWidth = (width + 1) / 2
-        val halfHeight = (height + 1) / 2
-        val small = IntArray(halfWidth * halfHeight)
-        val smallHole = BooleanArray(halfWidth * halfHeight)
-        for (y in 0 until halfHeight) for (x in 0 until halfWidth) {
-            var r = 0; var g = 0; var b = 0; var n = 0
-            for (dy in 0..1) for (dx in 0..1) {
-                val px = x * 2 + dx
-                val py = y * 2 + dy
-                if (px < width && py < height && !hole[py * width + px]) {
-                    val c = pixels[py * width + px]
-                    r += red(c); g += green(c); b += blue(c); n++
-                }
-            }
-            if (n == 0) smallHole[y * halfWidth + x] = true
-            else small[y * halfWidth + x] = ((r / n) shl 16) or ((g / n) shl 8) or (b / n)
-        }
-        if (smallHole.all { it }) return pixels
-        val filled = fillHoles(small, smallHole, halfWidth, halfHeight)
-        val result = pixels.copyOf()
-        for (y in 0 until height) for (x in 0 until width) if (hole[y * width + x]) {
-            // Blending the four nearest cells keeps the fill free of visible squares.
-            val fx = ((x - 0.5f) / 2).coerceIn(0f, (halfWidth - 1).toFloat())
-            val fy = ((y - 0.5f) / 2).coerceIn(0f, (halfHeight - 1).toFloat())
-            val x0 = fx.toInt(); val y0 = fy.toInt()
-            val x1 = min(x0 + 1, halfWidth - 1); val y1 = min(y0 + 1, halfHeight - 1)
-            val wx = fx - x0; val wy = fy - y0
-            fun mix(channel: (Int) -> Int): Int {
-                val upper = channel(filled[y0 * halfWidth + x0]) * (1 - wx) + channel(filled[y0 * halfWidth + x1]) * wx
-                val lower = channel(filled[y1 * halfWidth + x0]) * (1 - wx) + channel(filled[y1 * halfWidth + x1]) * wx
-                return (upper * (1 - wy) + lower * wy).roundToInt()
-            }
-            result[y * width + x] = (mix(::red) shl 16) or (mix(::green) shl 8) or mix(::blue)
-        }
-        return result
     }
 
     /** Widens the text area while the balloon is still empty there. */
@@ -299,13 +251,23 @@ class BalloonPainter(private val page: Bitmap) {
         return if (inset.width >= start.width && inset.height >= start.height) inset else box
     }
 
-    private fun write(canvas: Canvas, text: String, area: Box, size: Int, ink: Int, language: Language, outlined: Boolean): Box {
+    /** The place of slanted text as if it were turned straight around its middle. */
+    private fun straightened(balloon: Balloon, crop: Box, size: Int): Box {
+        val lines = shapesIn(balloon, crop)
+        val x = lines.map { it.centerX }.average().roundToInt()
+        val y = lines.map { it.centerY }.average().roundToInt()
+        val halfWidth = (lines.maxOf { it.width } / 2 + size / 3).roundToInt()
+        val halfHeight = (lines.sumOf { it.height.toDouble() } * 0.6 + size / 6).roundToInt()
+        return Box(x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight)
+    }
+
+    private fun write(canvas: Canvas, text: String, area: Box, size: Int, ink: Int, language: Language, outline: Int?, angle: Float): Box {
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = this@BalloonPainter.typeface
             textLocale = Locale.forLanguageTag(language.code)
         }
         // Smaller than this cannot be read when the page fills a phone screen.
-        val smallest = max(size * 0.5f, page.width / 58f)
+        val smallest = max(size * 0.5f, bounds.width / 58f)
         var textSize = max(size * 1.15f, smallest)
         var layout: StaticLayout
         while (true) {
@@ -327,25 +289,30 @@ class BalloonPainter(private val page: Bitmap) {
         var left = area.left
         if (!language.joinsWithoutSpaces && longest > area.width) {
             val wide = min(longest, canvas.width)
-            left = (area.left + (area.width - wide) / 2).coerceIn(0, canvas.width - wide)
+            left = (area.left + (area.width - wide) / 2).let { if (angle == 0f) it.coerceIn(0, canvas.width - wide) else it }
             layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, wide)
                 .setAlignment(Layout.Alignment.ALIGN_CENTER).setIncludePad(false).setLineSpacing(0f, 0.95f).build()
         }
         val top = area.top + (area.height - layout.height) / 2
         canvas.save()
+        val middleX = (area.left + area.right) / 2f
+        val middleY = (area.top + area.bottom) / 2f
+        canvas.rotate(angle, middleX, middleY)
         canvas.translate(left.toFloat(), top.toFloat())
-        if (outlined) {
+        if (outline != null) {
             paint.style = Paint.Style.STROKE
             paint.strokeJoin = Paint.Join.ROUND
             paint.strokeWidth = textSize * 0.22f
-            paint.color = if (luminance(ink) > 128) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+            paint.color = outline
             layout.draw(canvas)
             paint.style = Paint.Style.FILL
         }
         paint.color = ink
         layout.draw(canvas)
         canvas.restore()
-        return area.union(Box(left, top, left + layout.width, top + layout.height))
+        val written = area.union(Box(left, top, left + layout.width, top + layout.height))
+        if (angle == 0f) return written
+        return LetterLine(middleX, middleY, written.width.toFloat(), written.height.toFloat(), angle).bounds(2f)
     }
 
     private fun boxesOf(balloon: Balloon, extra: Int, crop: Box) = (balloon.lines + balloon.notes).map {

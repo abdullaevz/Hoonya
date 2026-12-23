@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Honya</string>
+    <string name="app_name" translatable="false">Hoonya</string>
     <string name="tab_settings">Settings</string>
     <string name="tab_browser">Browser</string>
 
@@ -25,6 +25,39 @@
     <string name="reader_mlkit_note">Good with ordinary balloon text.</string>
     <string name="reader_paddle">PP-OCRv6</string>
     <string name="reader_paddle_note">Better with hand lettering and shouted words.</string>
+
+    <string name="reading_direction">Reading direction</string>
+    <string name="direction_auto">Automatic</string>
+    <string name="direction_auto_note">Pages right to left, scrolling strips left to right.</string>
+    <string name="direction_rtl">Right to left</string>
+    <string name="direction_ltr">Left to right</string>
+    <string name="engine_gemini_note">Understands whole comic pages. Needs the internet and sends the comic’s text to Google. ML Kit translates the rest of the site.</string>
+    <string name="gemini_model">Gemini model</string>
+    <string name="model_standard">Hoonya standard</string>
+    <string name="model_standard_note">Recommended. Starts with 3.1 Flash-Lite and switches to 3.5 Flash-Lite or Helium when it is slow.</string>
+    <string name="model_flash_lite_31_note">The fastest, usually 1 to 2 seconds a page. Corrects misread words well.</string>
+    <string name="model_flash_lite_35_note">1 to 6 seconds a page, depending on how busy Google is.</string>
+    <string name="model_helium_note">2 to 6 seconds a page. Good wording.</string>
+    <string name="model_helium_4_note">2 to 5 seconds a page. Good wording.</string>
+    <string name="model_hydrogen_4_note">2 to 9 seconds a page.</string>
+    <string name="model_flash_35_note">The most natural wording, but 4 to 23 seconds a page and often overloaded.</string>
+    <string name="model_flash_36_note">Natural wording. About 8 seconds a page and often overloaded.</string>
+    <string name="gemini_timing">Last page: read in %1$s s, first balloon after %2$s s, all after %3$s s. %4$s</string>
+    <string name="gemini_key">Gemini API key</string>
+    <string name="gemini_key_none">Not set</string>
+    <string name="gemini_key_own">Your own key, %1$s</string>
+    <string name="gemini_key_built_in">Built into the app, %1$s</string>
+    <string name="gemini_key_help">Create a free key at aistudio.google.com. It is stored encrypted on this phone.</string>
+    <string name="gemini_key_new">New key</string>
+    <string name="gemini_key_save">Check and save</string>
+    <string name="gemini_key_checking">Checking</string>
+    <string name="gemini_key_wrong">Google did not accept this key.</string>
+    <string name="gemini_key_offline">Could not reach Google. Try again.</string>
+    <string name="gemini_key_reset">Go back to the built-in key</string>
+    <string name="gemini_problem_key">Google does not accept the Gemini key. ML Kit is translating. Change the key in the settings.</string>
+    <string name="gemini_problem_limit">The free Gemini requests are used up for now. ML Kit is translating meanwhile.</string>
+    <string name="gemini_problem_busy">Gemini is overloaded. ML Kit is translating meanwhile.</string>
+    <string name="gemini_problem_offline">Gemini cannot be reached. ML Kit is translating meanwhile.</string>
 
     <string name="packs">Language packs</string>
     <string name="packs_note">For Google ML Kit. Each pack is about 30 MB and downloads once.</string>
@@ -61,7 +94,7 @@
 
     <string name="test_title">Speed test</string>
     <string name="test_note">Speed, temperature and battery on this phone</string>
-    <string name="test_intro">Honya translates sample balloons without a pause for five minutes. Reading is easier on the phone than this. Keep the app open, the screen stays on by itself. The phone may get warm. If it gets too hot, the test stops. Do not lock the screen.</string>
+    <string name="test_intro">Hoonya translates sample balloons without a pause for five minutes. Reading is easier on the phone than this. Keep the app open, the screen stays on by itself. The phone may get warm. If it gets too hot, the test stops. Do not lock the screen.</string>
     <string name="test_unplug">Unplug the charger first. It changes the temperature and battery numbers.</string>
     <string name="test_start">Start the test</string>
     <string name="test_loading">Loading the model and trying different settings. This takes up to a minute.</string>
@@ -71,7 +104,7 @@
     <string name="test_heat">Stopped early because the phone got too hot.</string>
     <string name="test_partial">Stopped early, after %1$s. These are the results until then.</string>
     <string name="test_interrupted">The test ended before there was anything to measure. Leaving the app or locking the screen stops it.</string>
-    <string name="test_closed">Android closed Honya during the test. Copy the details and send them.</string>
+    <string name="test_closed">Android closed Hoonya during the test. Copy the details and send them.</string>
     <string name="test_again">Test again</string>
     <string name="test_copy">Copy results</string>
     <string name="test_samples">How it translated</string>
@@ -93,7 +126,7 @@
     <string name="clear">Clear</string>
     <string name="cancel">Cancel</string>
     <string name="cleared">Browsing data cleared</string>
-    <string name="about">Honya %1$s. Translated by Google ML Kit or by Hy-MT3 from Tencent (Apache 2.0), which runs with llama.cpp (MIT). Comics are read with ML Kit and PP-OCRv6 from PaddleOCR (Apache 2.0).</string>
+    <string name="about">Hoonya %1$s. Translated by Google ML Kit or by Hy-MT3 from Tencent (Apache 2.0), which runs with llama.cpp (MIT). Comics are read with ML Kit and PP-OCRv6 from PaddleOCR (Apache 2.0).</string>
 
     <string name="address_hint">Search or type an address</string>
     <string name="back">Back</string>
@@ -115,8 +148,8 @@
     <string name="need_packs">Needs a language pack: %1$s</string>
     <string name="download">Download</string>
     <string name="same_language">This page is already in %1$s.</string>
-    <string name="unsupported_language">Honya can’t translate this page’s language yet.</string>
+    <string name="unsupported_language">Hoonya can’t translate this page’s language yet.</string>
     <string name="webview_old">Update Android System WebView in the Play Store to translate pages.</string>
-    <string name="no_downloads">Honya can’t download files yet. Use “Open in another browser”.</string>
+    <string name="no_downloads">Hoonya can’t download files yet. Use “Open in another browser”.</string>
     <string name="no_app">No app can open this link.</string>
 </resources>

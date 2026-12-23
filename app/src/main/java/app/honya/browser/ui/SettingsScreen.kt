@@ -48,13 +48,14 @@ import androidx.compose.ui.unit.dp
 import app.honya.browser.BuildConfig
 import app.honya.browser.R
 import app.honya.browser.comics.ReaderChoice
+import app.honya.browser.comics.ReadingDirection
 import app.honya.browser.data.SearchEngine
 import app.honya.browser.data.Settings
 import app.honya.browser.translate.Direction
 import app.honya.browser.translate.Language
 import app.honya.browser.translate.PackState
 
-private enum class Picker { Source, Target, Reader, Search }
+private enum class Picker { Source, Target, Reader, Direction, Search }
 
 @get:StringRes
 private val ReaderChoice.title
@@ -70,6 +71,14 @@ private val ReaderChoice.note
         ReaderChoice.Both -> R.string.reader_both_note
         ReaderChoice.MlKit -> R.string.reader_mlkit_note
         ReaderChoice.Paddle -> R.string.reader_paddle_note
+    }
+
+@get:StringRes
+private val ReadingDirection.title
+    get() = when (this) {
+        ReadingDirection.Auto -> R.string.direction_auto
+        ReadingDirection.RightToLeft -> R.string.direction_rtl
+        ReadingDirection.LeftToRight -> R.string.direction_ltr
     }
 
 private val Edge = 20.dp
@@ -110,6 +119,7 @@ fun SettingsScreen(
         )
         if (settings.translateComics) {
             ActionRow(stringResource(R.string.reader), stringResource(settings.readerChoice.title)) { picker = Picker.Reader }
+            ActionRow(stringResource(R.string.reading_direction), stringResource(settings.readingDirection.title)) { picker = Picker.Direction }
         }
 
         SectionTitle(stringResource(R.string.engine_title))
@@ -169,6 +179,16 @@ fun SettingsScreen(
             label = { stringResource(it.title) },
             note = { stringResource(it.note) },
             onPick = { picked -> onChange { it.copy(readerChoice = picked) } },
+            onClose = { picker = null },
+        )
+
+        Picker.Direction -> ChoiceSheet(
+            title = stringResource(R.string.reading_direction),
+            choices = ReadingDirection.entries,
+            selected = settings.readingDirection,
+            label = { stringResource(it.title) },
+            note = { if (it == ReadingDirection.Auto) stringResource(R.string.direction_auto_note) else null },
+            onPick = { picked -> onChange { it.copy(readingDirection = picked) } },
             onClose = { picker = null },
         )
 
@@ -355,14 +375,14 @@ private fun PackRow(language: Language, state: PackState, onDownload: () -> Unit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun <T> ChoiceSheet(
+internal fun <T> ChoiceSheet(
     title: String,
     choices: List<T>,
     selected: T,
     label: @Composable (T) -> String,
     onPick: (T) -> Unit,
     onClose: () -> Unit,
-    note: (@Composable (T) -> String)? = null,
+    note: (@Composable (T) -> String?)? = null,
 ) {
     ModalBottomSheet(onDismissRequest = onClose, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {

@@ -14,6 +14,9 @@ import app.honya.browser.engine.HyTranslator
 import app.honya.browser.engine.ModelState
 import app.honya.browser.engine.ModelStore
 import app.honya.browser.engine.SpeedTest
+import app.honya.browser.gemini.GeminiKey
+import app.honya.browser.gemini.GeminiTranslator
+import app.honya.browser.gemini.KeyCheck
 import app.honya.browser.translate.Language
 import app.honya.browser.translate.LanguageDetector
 import app.honya.browser.translate.LanguagePacks
@@ -33,22 +36,30 @@ class HonyaViewModel(app: Application) : AndroidViewModel(app) {
     private val store = SettingsStore(app)
     private val _settings = MutableStateFlow<Settings?>(null)
     val hyModel = ModelStore(app, viewModelScope)
+    private val geminiKey = GeminiKey(app)
+    val apiKey = geminiKey.state
 
     /**
-     * Null until the saved settings are read. An engine without its model cannot be in use, so ML Kit
-     * is shown and used until the model is back.
+     * Null until the saved settings are read. An engine without its model or key cannot be in use, so ML Kit
+     * is shown and used until it is back.
      */
-    val settings = combine(_settings, hyModel.state) { saved, model ->
-        if (saved?.translator == TranslatorChoice.HyMt3 && model != ModelState.Ready) saved.copy(translator = TranslatorChoice.MlKit) else saved
+    val settings = combine(_settings, hyModel.state, apiKey) { saved, model, key ->
+        val canWork = when (saved?.translator) {
+            TranslatorChoice.HyMt3 -> model == ModelState.Ready
+            TranslatorChoice.Gemini -> key != null
+            else -> true
+        }
+        if (canWork) saved else saved?.copy(translator = TranslatorChoice.MlKit)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val packs = LanguagePacks(app, viewModelScope)
 
     val hy = HyTranslator(app, viewModelScope) { hyModel.file }
-    private val translators = Translators(MlKitTranslator(), hy)
+    val gemini = GeminiTranslator({ apiKey.value?.value.orEmpty() })
+    private val translators = Translators(MlKitTranslator(), hy, gemini)
     private val translator = PageTranslator(translators::pick)
     private val detector = LanguageDetector()
     private val pictures = PictureStore { WebSettings.getDefaultUserAgent(app) }
-    private val comics = ComicTranslator(pictures, PictureReader(app.assets), translator, detector)
+    private val comics = ComicTranslator(pictures, PictureReader(app.assets), translator, detector, translators::pickForScenes)
     val bridge = PageBridge(viewModelScope, translator, detector, comics, pictures)
 
     val speedTest = SpeedTest(app, viewModelScope, hy)
@@ -58,6 +69,7 @@ class HonyaViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             combine(settings.filterNotNull(), packs.states, ::Pair).collect { (settings, packs) ->
                 translators.choice = settings.translator
+                gemini.model = settings.geminiModel
                 hy.choose(settings.translator == TranslatorChoice.HyMt3)
                 bridge.update(settings, packs)
             }
@@ -80,6 +92,21 @@ class HonyaViewModel(app: Application) : AndroidViewModel(app) {
             comics.warmUp(current.direction.source ?: Language.Japanese, current.readerChoice)
             if (current.direction.source == null) comics.warmUp(Language.English, current.readerChoice)
         }
+    }
+
+    /** Tries the key first, so a mistyped one is noticed here and not in the middle of a comic. */
+    suspend fun saveApiKey(value: String): KeyCheck {
+        val result = GeminiTranslator.check(value)
+        if (result == KeyCheck.Works) {
+            geminiKey.save(value)
+            gemini.reset()
+        }
+        return result
+    }
+
+    fun useBuiltInApiKey() {
+        geminiKey.clear()
+        gemini.reset()
     }
 
     fun deleteModel() {

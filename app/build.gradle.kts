@@ -1,6 +1,14 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+// Optional: gemini.api.key=... in local.properties, which Git ignores. It ends up readable inside the APK.
+val geminiApiKey: String = Properties().run {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+    getProperty("gemini.api.key").orEmpty().trim()
 }
 
 android {
@@ -11,8 +19,9 @@ android {
         applicationId = "app.honya.browser"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.5.3"
+        versionCode = 13
+        versionName = "0.8.1"
+        buildConfigField("String", "GEMINI_API_KEY", "\"${geminiApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
 
         externalNativeBuild {
             cmake {
@@ -75,4 +84,6 @@ dependencies {
     implementation(libs.onnxruntime)
     implementation(libs.coroutines.play.services)
     testImplementation(libs.junit)
+    // Android's own JSON classes are empty stubs in unit tests.
+    testImplementation(libs.json)
 }

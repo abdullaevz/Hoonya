@@ -33,7 +33,7 @@ class MlKitReader {
         val isColumn = box.height() > box.width() * 1.6
         // Slanted text is lettering drawn into the art: signs, clothes, sound effects.
         if (!isColumn && abs(line.angle) > 20) return emptyList()
-        if (isColumn || line.elements.size < 2) return listOf(TextLine(line.text, Box(box.left, box.top, box.right, box.bottom), line.confidence))
+        if (isColumn || line.elements.size < 2) return listOf(TextLine(line.text, Box(box.left, box.top, box.right, box.bottom), line.confidence, line.angle))
 
         // Two balloons side by side can be read as one line. A wide gap gives that away.
         val pieces = mutableListOf<MutableList<Text.Element>>()
@@ -43,7 +43,7 @@ class MlKitReader {
             if (last != null && here.left - last.right <= box.height() * 1.3) pieces.last().add(element)
             else pieces.add(mutableListOf(element))
         }
-        if (pieces.size < 2) return listOf(TextLine(line.text, Box(box.left, box.top, box.right, box.bottom), line.confidence))
+        if (pieces.size < 2) return listOf(TextLine(line.text, Box(box.left, box.top, box.right, box.bottom), line.confidence, line.angle))
         return pieces.map { piece ->
             val area = piece.mapNotNull { it.boundingBox }.map { Box(it.left, it.top, it.right, it.bottom) }.reduce(Box::union)
             TextLine(piece.joinToString(" ") { it.text }, area, line.confidence)

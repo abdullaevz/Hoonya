@@ -56,7 +56,7 @@ class PaddleReader(private val assets: AssetManager) {
         val isColumn = tall && language.joinsWithoutSpaces
         if (!isColumn && (abs(quad.angle) > MAX_SLANT || quad.height > quad.width * 3)) return@mapNotNull null
         val (text, confidence) = decode(picture, quad, isColumn)
-        if (text.isBlank() || confidence < MIN_CONFIDENCE) null else TextLine(text.trim(), quad.box, confidence)
+        if (text.isBlank() || confidence < MIN_CONFIDENCE) null else TextLine(text.trim(), quad.box, confidence, quad.angle.toFloat())
     }
 
     /** A line of text at any angle. Corners run clockwise from the top left. */

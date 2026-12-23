@@ -54,6 +54,8 @@ fun HonyaRoot(model: HonyaViewModel, browser: Lazy<BrowserController>) {
     var tab by rememberSaveable { mutableStateOf(Tab.Settings) }
     val settings by model.settings.collectAsStateWithLifecycle()
     val packs by model.packs.states.collectAsStateWithLifecycle()
+    val apiKey by model.apiKey.collectAsStateWithLifecycle()
+    val timing by model.gemini.timing.collectAsStateWithLifecycle()
 
     Column(
         Modifier
@@ -79,6 +81,12 @@ fun HonyaRoot(model: HonyaViewModel, browser: Lazy<BrowserController>) {
                             wifiOnly = current.wifiOnly,
                             onSelect = { picked -> model.change { it.copy(translator = picked) } },
                             onDeleteModel = model::deleteModel,
+                            apiKey = apiKey,
+                            onSaveKey = model::saveApiKey,
+                            onUseBuiltInKey = model::useBuiltInApiKey,
+                            geminiModel = current.geminiModel,
+                            onGeminiModel = { picked -> model.change { it.copy(geminiModel = picked) } },
+                            geminiTiming = timing,
                         )
                     },
                 )
@@ -89,6 +97,7 @@ fun HonyaRoot(model: HonyaViewModel, browser: Lazy<BrowserController>) {
                     browser = browser.value,
                     bridge = model.bridge,
                     resting = model.hy.rest,
+                    geminiProblem = model.gemini.problem,
                     settings = current,
                     packs = packs,
                     onChange = model::change,

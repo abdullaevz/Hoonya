@@ -3,8 +3,8 @@
 const createComics = (post, isGoingDown, onProgress) => {
   const PART_RATIO = 1.5; // tall strips are handled in parts about this many times their width
   const pages = new Map(); // img -> { src, parts, layer }
-  let cfg = { img: false, imgKey: '' };
-  let current = null;
+  let cfg = { img: false, imgKey: '', flight: 1 };
+  const active = new Map(); // request id -> { id, page, part, share }
   let nextId = 1;
   let timer = 0;
 
@@ -20,7 +20,9 @@ const createComics = (post, isGoingDown, onProgress) => {
     const page = pages.get(img);
     if (!page) return;
     if (page.layer) page.layer.remove();
-    if (current && current.page === page) current = null;
+    for (const request of [...active.values()]) {
+      if (request.page === page) { active.delete(request.id); post({ k: 'stop', id: request.id }); }
+    }
     pages.delete(img);
     sizes.unobserve(img);
     onProgress();
@@ -106,65 +108,135 @@ const createComics = (post, isGoingDown, onProgress) => {
     return null;
   };
 
-  // A balloon can continue in the slice below. If that one is still loading, it is worth a short wait.
-  const mustWait = (page) => {
+  // The picture right below that is still loading. The app can already fetch it for a cut balloon.
+  const loadingBelow = (page) => {
     const all = [...document.images];
     const next = all[all.indexOf(page.img) + 1];
-    if (!next || next.complete) return false;
+    if (!next || next.complete) return null;
     const box = page.img.getBoundingClientRect();
     const near = next.getBoundingClientRect();
-    if (Math.abs(near.top - box.bottom) > 2 || Math.abs(near.left - box.left) > 1) return false;
-    if (!page.waitUntil) {
-      page.waitUntil = performance.now() + 3000;
-      setTimeout(schedule, 3050);
+    if (Math.abs(near.top - box.bottom) > 2 || Math.abs(near.left - box.left) > 1) return null;
+    return next.currentSrc || next.src || null;
+  };
+
+  // Pages arrive in any order. While one on the screen is still loading, those after it must not
+  // take its place. A picture that never arrives holds the others up for a few seconds only.
+  const firstSeen = new WeakMap();
+  const isLoadingBefore = (page) => {
+    for (const img of document.images) {
+      if (img === page.img) return false;
+      if (img.complete || pages.has(img)) continue;
+      const box = img.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > innerHeight) continue;
+      const parent = img.parentElement;
+      const isPage = box.width >= innerWidth * 0.55 || [...pages.keys()].some((other) => other.parentElement === parent ||
+        (other.parentElement && parent && other.parentElement.parentElement === parent.parentElement));
+      if (!isPage) continue;
+      if (!firstSeen.has(img)) firstSeen.set(img, performance.now());
+      if (performance.now() - firstSeen.get(img) < 4000) return true;
     }
-    return performance.now() < page.waitUntil;
+    return false;
   };
 
   const schedule = () => {
     if (!timer) timer = setTimeout(() => { timer = 0; pump(); }, 60);
   };
 
-  // The part to translate next, leaving out [except].
+  // How far a part is from the screen, 0 for on it. What the reader moves away from counts more.
+  const distanceOf = (page, part) => {
+    const box = page.img.getBoundingClientRect();
+    if (!box.height) return Infinity;
+    const top = box.top + box.height * part.top;
+    const bottom = box.top + box.height * part.bottom;
+    if (bottom > 0 && top < innerHeight) return 0;
+    const below = top >= innerHeight;
+    const gap = below ? top - innerHeight : -bottom;
+    return 1 + (below === isGoingDown() ? gap : gap * 3);
+  };
+
+  // The part to translate next, leaving out [except]. Of several on the screen it is the topmost.
   const nearest = (except) => {
     let best = null;
     for (const [img, page] of pages) {
       if (!img.isConnected) { drop(img); continue; }
-      const box = img.getBoundingClientRect();
-      if (!box.height) continue;
       for (const part of page.parts) {
-        if (part.asked || part === except || (part.bottom === 1 && mustWait(page))) continue;
-        const top = box.top + box.height * part.top;
-        const bottom = box.top + box.height * part.bottom;
-        const below = top > innerHeight;
-        const gap = bottom >= 0 && !below ? 0 : (below ? top - innerHeight : -bottom);
-        const score = gap === 0 ? 0 : (below === isGoingDown() ? gap : gap * 3);
-        if (!best || score < best.score) best = { page, part, score };
+        if (part.asked || part === except) continue;
+        const score = distanceOf(page, part);
+        if (score === Infinity) continue;
+        const top = page.img.getBoundingClientRect().top + part.top;
+        if (!best || score < best.score || (score === best.score && top < best.top)) best = { page, part, score, top };
       }
     }
     return best;
   };
 
+  const stop = (request) => {
+    active.delete(request.id);
+    request.part.asked = false;
+    post({ k: 'stop', id: request.id });
+  };
+
+  // Tells the app where its pages are now, so it reads and sends the one on the screen first.
+  let lastView = '';
+  const reportView = () => {
+    if (cfg.flight === 1 || !active.size) return;
+    const ids = {};
+    for (const request of active.values()) ids[request.id] = farOf(distanceOf(request.page, request.part));
+    const view = JSON.stringify(ids);
+    if (view !== lastView) { lastView = view; post({ k: 'view', ids }); }
+  };
+  const farOf = (distance) => (distance === Infinity ? 1000000 : Math.ceil(distance / 50));
+
   const pump = () => {
-    if (!cfg.img || current) return;
-    const best = nearest(null);
-    if (!best) return;
+    if (!cfg.img) return;
+    reportView();
     placeAll();
-    best.part.asked = true;
-    current = { id: nextId++, page: best.page, part: best.part };
-    ask();
+    for (;;) {
+      const best = nearest(null);
+      if (!best) return;
+      if (isLoadingBefore(best.page)) { setTimeout(schedule, 250); return; }
+      // One place stays free for a page the reader jumps to. If even that is taken, the farthest gives way.
+      const limit = cfg.flight > 1 && best.score > 0 ? cfg.flight - 1 : cfg.flight;
+      if (active.size >= limit) {
+        if (cfg.flight === 1 || best.score > 0) return;
+        const far = [...active.values()].filter((request) => !request.share)
+          .map((request) => ({ request, distance: distanceOf(request.page, request.part) }))
+          .sort((a, b) => b.distance - a.distance)[0];
+        if (!far || far.distance < innerHeight) return;
+        stop(far.request);
+      }
+      best.part.asked = true;
+      const request = { id: nextId++, page: best.page, part: best.part, share: 0 };
+      active.set(request.id, request);
+      ask(request);
+    }
   };
 
   const describe = ({ page, part }) => ({
     url: page.src, top: part.top, bottom: part.bottom,
     above: part.top === 0 ? touching(page, 'above') : null,
-    below: part.bottom === 1 ? touching(page, 'below') : null,
+    below: part.bottom === 1 ? touching(page, 'below') || loadingBelow(page) : null,
   });
 
+  // How many parts come before this one on the web page.
+  const placeOf = ({ page, part }) => {
+    let count = page.parts.indexOf(part);
+    for (const img of document.images) {
+      if (img === page.img) break;
+      const other = pages.get(img);
+      if (other) count += other.parts.length;
+    }
+    return count;
+  };
+
   // The app reads the part after this one while it translates this one.
-  const ask = () => {
-    const next = nearest(current.part);
-    post({ k: 'img', id: current.id, key: cfg.imgKey, ...describe(current), next: next && describe(next) });
+  const ask = (request) => {
+    // With several requests at a time the next part has already been asked for.
+    const next = cfg.flight === 1 ? nearest(request.part) : null;
+    post({
+      k: 'img', id: request.id, key: cfg.imgKey, far: farOf(distanceOf(request.page, request.part)), place: placeOf(request), ...describe(request),
+      next: next && describe(next),
+    });
   };
 
   // Used when the app cannot load the address itself. The browser refuses this for other sites' pictures.
@@ -182,17 +254,18 @@ const createComics = (post, isGoingDown, onProgress) => {
   };
 
   const receive = async (message) => {
-    if (!current || message.id !== current.id) return;
-    const { page, part } = current;
+    const request = active.get(message.id);
+    if (!request) return;
+    const { page, part } = request;
     const key = cfg.imgKey;
     if (message.failed && !page.sentPixels) {
       page.sentPixels = true;
-      if (sendPixels(page)) { ask(); return; }
+      if (sendPixels(page)) { ask(request); return; }
     }
-    if (message.more) current.share = message.share;
+    if (message.more) request.share = message.share;
     else {
       part.done = true;
-      current = null;
+      active.delete(request.id);
       schedule();
     }
     onProgress();
@@ -218,7 +291,7 @@ const createComics = (post, isGoingDown, onProgress) => {
         page.layer = null;
         page.parts.forEach((part) => { part.asked = false; part.done = false; });
       }
-      current = null;
+      active.clear();
     }
     cfg = next;
     for (const page of pages.values()) if (page.layer) page.layer.style.display = cfg.img ? 'block' : 'none';
@@ -231,19 +304,21 @@ const createComics = (post, isGoingDown, onProgress) => {
     let done = 0;
     let total = 0;
     if (!cfg.img) return { done, total };
+    const shares = new Map([...active.values()].map((request) => [request.part, request.share]));
     for (const page of pages.values()) {
       if (!page.img.isConnected || !page.img.getBoundingClientRect().height) continue;
       for (const part of page.parts) {
         total++;
         if (part.done) done++;
-        else if (current && current.part === part) done += Math.min(current.share || 0, 0.95);
+        else done += Math.min(shares.get(part) || 0, 0.95);
       }
     }
     return { done, total };
   };
 
   const start = () => {
-    addEventListener('load', (event) => { if (event.target.tagName === 'IMG') { consider(event.target); placeAll(); } }, true);
+    // The load of a picture is announced to the document, never to the window.
+    document.addEventListener('load', (event) => { if (event.target.tagName === 'IMG') { consider(event.target); placeAll(); } }, true);
     addEventListener('scroll', schedule, { passive: true, capture: true });
     if (document.body) sizes.observe(document.body);
     scan(document);

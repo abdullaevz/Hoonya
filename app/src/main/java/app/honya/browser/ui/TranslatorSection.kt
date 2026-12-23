@@ -60,6 +60,10 @@ import app.honya.browser.engine.SpeedReport
 import app.honya.browser.engine.SpeedTest
 import app.honya.browser.engine.TestState
 import app.honya.browser.engine.summaryOf
+import app.honya.browser.gemini.ApiKey
+import app.honya.browser.gemini.GeminiModel
+import app.honya.browser.gemini.KeyCheck
+import app.honya.browser.gemini.PageTiming
 import app.honya.browser.translate.TranslatorChoice
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -73,6 +77,12 @@ fun TranslatorSection(
     wifiOnly: Boolean,
     onSelect: (TranslatorChoice) -> Unit,
     onDeleteModel: () -> Unit,
+    apiKey: ApiKey?,
+    onSaveKey: suspend (String) -> KeyCheck,
+    onUseBuiltInKey: () -> Unit,
+    geminiModel: GeminiModel,
+    onGeminiModel: (GeminiModel) -> Unit,
+    geminiTiming: PageTiming?,
 ) = Column(Modifier.selectableGroup()) {
     val state by store.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -128,6 +138,8 @@ fun TranslatorSection(
         ActionRow(stringResource(R.string.test_title), stringResource(R.string.test_note)) { showTest = true }
     }
 
+    GeminiRows(selected, apiKey, onSelect, onSaveKey, onUseBuiltInKey, geminiModel, onGeminiModel, geminiTiming)
+
     if (confirmDownload) {
         AlertDialog(
             onDismissRequest = { confirmDownload = false },
@@ -157,7 +169,7 @@ fun TranslatorSection(
 }
 
 @Composable
-private fun EngineRow(
+internal fun EngineRow(
     engine: TranslatorChoice,
     selected: TranslatorChoice,
     note: String,
@@ -319,7 +331,7 @@ private fun Note(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 
 private fun copy(context: Context, text: String) =
-    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Honya", text))
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Hoonya", text))
 
 private fun decimal(value: Double) = String.format(Locale.getDefault(), "%.1f", value)
 private fun clock(seconds: Int) = "%d:%02d".format(seconds / 60, seconds % 60)

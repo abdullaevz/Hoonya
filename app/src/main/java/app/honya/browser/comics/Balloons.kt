@@ -1,8 +1,12 @@
 package app.honya.browser.comics
 
 import app.honya.browser.translate.Language
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
     val width get() = right - left
@@ -16,9 +20,21 @@ data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
 }
 
 /** One line read from the picture. In vertical text a line is a column. */
-data class TextLine(val text: String, val box: Box, val confidence: Float = 1f) {
+data class TextLine(val text: String, val box: Box, val confidence: Float = 1f, private val slant: Float = 0f) {
     val isVertical = text.trim().length > 1 && box.height > box.width * 1.6
-    val thickness get() = if (isVertical) box.width else box.height
+
+    /** Degrees, clockwise. Hand lettering is never quite straight, so small angles count as none. */
+    val angle = if (isVertical || abs(slant) < 4 || abs(slant) > 36) 0f else slant
+
+    /** The line itself. Around a slanted one [box] is much larger. */
+    val shape: LetterLine = run {
+        val c = cos(Math.toRadians(abs(angle).toDouble()))
+        val s = sin(Math.toRadians(abs(angle).toDouble()))
+        val width = max((box.width * c - box.height * s) / (c * c - s * s), 4.0)
+        val height = max((box.height * c - box.width * s) / (c * c - s * s), 4.0)
+        LetterLine((box.left + box.right) / 2f, (box.top + box.bottom) / 2f, width.toFloat(), height.toFloat(), angle)
+    }
+    val thickness get() = if (isVertical) box.width else shape.height.roundToInt()
 }
 
 /** Lines that belong to one balloon, in reading order. [notes] are readings printed beside kanji. */
@@ -26,6 +42,7 @@ data class Balloon(val lines: List<TextLine>, val notes: List<TextLine> = emptyL
     val box = (lines + notes).map { it.box }.reduce(Box::union)
     val isVertical = lines.count { it.isVertical } * 2 > lines.size
     val confidence = lines.map { it.confidence }.average()
+    val angle = lines.map { it.angle }.sorted()[lines.size / 2]
     val lineSize = lines.map { it.thickness }.sorted()[lines.size / 2]
 }
 
@@ -138,7 +155,7 @@ fun readBalloon(balloon: Balloon, language: Language): BalloonText {
     return BalloonText(text, true)
 }
 
-private val SIGNATURE = Regex("^\\W{0,2}@|https?:|www\\.|\\.(com|net|org)\\b", RegexOption.IGNORE_CASE)
+private val SIGNATURE = Regex("^\\W{0,2}@|https?:|www\\.|\\.(com|net|org|ink|online|site|xyz|info|club|io|cc)\\b", RegexOption.IGNORE_CASE)
 
 /** Leaves out signatures, site names and specks that were mistaken for letters. */
 fun isWorthTranslating(text: String, language: Language): Boolean {
