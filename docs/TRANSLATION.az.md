@@ -92,6 +92,10 @@ Model vaxtında ilk balonu verməsə, növbəti model də soruşulur və tez cav
 
 Ayarlarda başqa model də seçmək olar. Seçilən model birinci soruşulur, standart modellər ehtiyatda qalır.
 
+### 18+ məzmun
+
+Gemini NSFW (18+) və bənzər məzmunu tərcümə etməkdən imtina edə bilər. Belə halda çatışmayan balonları telefondakı ML Kit avtomatik tərcümə edir. ML Kit balonları ayrı-ayrılıqda, kontekstsiz tərcümə etdiyi üçün keyfiyyət daha aşağı ola bilər.
+
 ### API açarı
 
 | Yol | Harada saxlanır | Kimin üçün |

@@ -92,6 +92,10 @@ If a model does not deliver its first balloon in time, the next one is asked as 
 
 Another model can be chosen in the settings. It is then asked first, with the standard models as backup.
 
+### Adult content
+
+Gemini may refuse to translate NSFW (18+) or similar content. In that case ML Kit translates the missing balloons on the phone automatically. The quality may be lower, because ML Kit translates each balloon on its own, without context.
+
 ### API key
 
 | Way | Where it is kept | Meant for |
