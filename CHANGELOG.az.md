@@ -4,6 +4,21 @@
 
 Ən yeni versiya yuxarıdadır. Commit göstərilməyən versiyalar ayrıca saxlanmayıb, dəyişiklikləri növbəti commit-in içindədir.
 
+## 0.8.3
+
+*24 dekabr 2026*
+
+- Hər Gemini modelinin öz dəqiqəlik limiti var: Flash-Lite modellərinə 14, digərlərinə 4 sorğu.
+- Model siyahısında gündəlik pulsuz sorğu sayı yazılır (məlum olanlarda).
+- **Hoonya standart** sırası: 3.1 Flash-Lite, 3.5 Flash-Lite, Helium. Paylaşılmayan 0.8.2-də Helium ikinci idi, amma onun gündə cəmi 20 pulsuz sorğusu var.
+
+## 0.8.2
+
+*24 dekabr 2026 · 0.8.3 ilə birlikdə commit olunub*
+
+- Açılmayan səhifədə WebView-un öz xəta səhifəsi əvəzinə səbəbi yazan aydın mesaj, geri qayıtmaq və yenidən yoxlamaq düymələri çıxır.
+- Gemini bildirişi dəqiqəlik limitlə günlük limiti ayırır.
+
 ## 0.8.1
 
 *23 dekabr 2026 · commit `b288caf`*

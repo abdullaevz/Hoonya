@@ -4,7 +4,7 @@
 
 An Android browser that translates websites and comics right where you read them. In manga, manhwa, manhua and webtoons, the original lettering is removed and the translation is written into the balloon.
 
-**Version:** 0.8.1 (testing) · **Android:** 8.0 and newer · **Price:** free
+**Version:** 0.8.3 (testing) · **Android:** 8.0 and newer · **Price:** free
 
 ![Original page next to the ML Kit and Hy-MT3 translations](muqayise/2_black_jack_dialoq.jpg)
 

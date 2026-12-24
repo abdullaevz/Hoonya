@@ -4,6 +4,21 @@
 
 Newest version first. Versions without a commit were not saved separately, and their changes are part of the next commit.
 
+## 0.8.3
+
+*24 December 2026*
+
+- Each Gemini model has its own limit per minute: 14 requests for the Flash-Lites, 4 for the others.
+- The model list shows the free requests per day where they are known.
+- **Hoonya standard** keeps the order 3.1 Flash-Lite, 3.5 Flash-Lite, Helium. An unreleased 0.8.2 build had Helium second, but it only has 20 free requests a day.
+
+## 0.8.2
+
+*24 December 2026 · committed together with 0.8.3*
+
+- A page that does not open shows a clear message with the reason, a way back and a retry, instead of the WebView's own error page.
+- The Gemini notice tells a full minute from a used up day.
+
 ## 0.8.1
 
 *23 December 2026 · commit `b288caf`*

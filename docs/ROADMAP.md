@@ -2,7 +2,7 @@
 
 **English** · [Azərbaycanca](ROADMAP.az.md)
 
-As of 0.8.1, 24 December 2026.
+As of 0.8.3, 24 December 2026.
 
 ## What has been checked on a phone
 

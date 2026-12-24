@@ -41,6 +41,7 @@
     <string name="model_hydrogen_4_note">Sayfa başına 2-9 saniye.</string>
     <string name="model_flash_35_note">En doğal anlatım, ama sayfa başına 4-23 saniye ve sık sık yoğun.</string>
     <string name="model_flash_36_note">Doğal anlatım. Sayfa başına yaklaşık 8 saniye ve sık sık yoğun.</string>
+    <string name="model_per_day">Ücretsiz sınır: günde %1$d istek.</string>
     <string name="gemini_timing">Son sayfa: %1$s sn’de okundu, ilk balon %2$s sn, tamamı %3$s sn sonra geldi. %4$s</string>
     <string name="gemini_key">Gemini API anahtarı</string>
     <string name="gemini_key_none">Girilmedi</string>
@@ -54,7 +55,8 @@
     <string name="gemini_key_offline">Google’a ulaşılamadı. Yeniden dene.</string>
     <string name="gemini_key_reset">Uygulamadaki anahtara dön</string>
     <string name="gemini_problem_key">Google, Gemini anahtarını kabul etmiyor. ML Kit çeviriyor. Anahtarı ayarlardan değiştir.</string>
-    <string name="gemini_problem_limit">Ücretsiz Gemini hakkı şimdilik doldu. Bu sırada ML Kit çeviriyor.</string>
+    <string name="gemini_problem_limit">Gemini’nin dakikalık ücretsiz sınırı doldu. Yer açılana kadar ML Kit çeviriyor.</string>
+    <string name="gemini_problem_day_limit">Bugünkü ücretsiz Gemini hakkı doldu. Yerine ML Kit çeviriyor.</string>
     <string name="gemini_problem_busy">Gemini şu an çok yoğun. Bu sırada ML Kit çeviriyor.</string>
     <string name="gemini_problem_offline">Gemini’ye ulaşılamıyor. Bu sırada ML Kit çeviriyor.</string>
 
@@ -143,6 +145,17 @@
     <string name="start_title">Bir sayfa aç, şu dilde oku: %1$s</string>
     <string name="start_body">Aşağıdaki metinler sen oraya varmadan çevrilir.</string>
     <string name="start_try">Denenecek sayfalar</string>
+
+    <string name="page_failed_title">Bu sayfa açılmadı</string>
+    <string name="page_offline_title">İnternet bağlantısı yok</string>
+    <string name="page_offline">Wi-Fi veya mobil veriyi açıp yeniden dene.</string>
+    <string name="page_not_found">%1$s adresinde bir site yok veya şu an bulunamıyor.</string>
+    <string name="page_no_answer">%1$s bağlantıyı kabul etmedi.</string>
+    <string name="page_too_slow">%1$s çok geç yanıt verdi.</string>
+    <string name="page_insecure">%1$s ile güvenli bağlantı kurulamadı.</string>
+    <string name="page_failed">%1$s yüklenemedi.</string>
+    <string name="page_failed_ad">Seni buraya bir reklam getirdiyse kendi sayfana geri dön.</string>
+    <string name="try_again">Yeniden dene</string>
 
     <string name="need_packs">Gereken dil paketi: %1$s</string>
     <string name="download">İndir</string>

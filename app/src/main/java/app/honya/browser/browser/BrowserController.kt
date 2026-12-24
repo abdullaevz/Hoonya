@@ -5,10 +5,12 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebStorage
@@ -37,6 +39,13 @@ class BrowserController(private val activity: Activity, private val bridge: Page
         private set
     var showsPage by mutableStateOf(false)
         private set
+
+    /** Set while the page did not open. Shown instead of the WebView's own error page. */
+    var failure by mutableStateOf<PageFailure?>(null)
+        private set
+
+    /** The reader is on the way from a failed page to another one, or trying the same one again. */
+    private var isLeavingFailure = false
     var webView by mutableStateOf(createWebView())
         private set
 
@@ -44,6 +53,9 @@ class BrowserController(private val activity: Activity, private val bridge: Page
 
     fun open(address: String) {
         url = address
+        // A failure from before stays only while its page is still on the screen.
+        if (!showsPage) failure = null
+        isLeavingFailure = true
         showsPage = true
         webView.loadUrl(address)
     }
@@ -52,18 +64,30 @@ class BrowserController(private val activity: Activity, private val bridge: Page
     fun goBack(): Boolean {
         when {
             !showsPage -> return false
-            webView.canGoBack() -> webView.goBack()
+            webView.canGoBack() -> {
+                isLeavingFailure = true
+                webView.goBack()
+            }
             else -> goToStart()
         }
         return true
     }
 
-    fun goForward() = webView.goForward()
-    fun reload() = webView.reload()
+    fun goForward() {
+        isLeavingFailure = true
+        webView.goForward()
+    }
+
+    fun reload() {
+        isLeavingFailure = true
+        webView.reload()
+    }
+
     fun stop() = webView.stopLoading()
 
     fun goToStart() {
         showsPage = false
+        failure = null
         webView.stopLoading()
         webView.onPause()
     }
@@ -88,6 +112,7 @@ class BrowserController(private val activity: Activity, private val bridge: Page
         destroy()
         webView = createWebView().apply { clearCache(true) }
         showsPage = false
+        failure = null
         url = null
     }
 
@@ -114,7 +139,8 @@ class BrowserController(private val activity: Activity, private val bridge: Page
         setDownloadListener { _, _, _, _, _ -> toast(R.string.no_downloads) }
         if (bridgeSupported()) {
             WebViewCompat.addWebMessageListener(this, "honyaBridge", setOf("*")) { _, message, origin, isMainFrame, proxy ->
-                bridge.onMessage(message.data, origin.toString(), isMainFrame, proxy)
+                // The WebView's error page is a page too, but there is nothing to translate on it.
+                if (failure == null) bridge.onMessage(message.data, origin.toString(), isMainFrame, proxy)
             }
             // The braces keep the files out of the page's own global names.
             val script = listOf("links.js", "comics.js", "honya.js").joinToString("\n", "{\n", "\n}") { name ->
@@ -141,8 +167,22 @@ class BrowserController(private val activity: Activity, private val bridge: Page
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             bridge.reset()
+            // For a page that failed this can also arrive after the error.
+            if (isLeavingFailure || url != failure?.url) failure = null
+            isLeavingFailure = false
             progress = 0
             this@BrowserController.url = url
+        }
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            // Pictures and ads fail all the time without harming the page.
+            if (!request.isForMainFrame) return
+            bridge.reset()
+            isLeavingFailure = false
+            val address = request.url.toString()
+            url = address
+            val isOnline = activity.getSystemService(ConnectivityManager::class.java).activeNetwork != null
+            failure = PageFailure(address, pageProblemOf(error.errorCode, isOnline), error.description.toString())
         }
 
         override fun onPageFinished(view: WebView, url: String) {
@@ -160,6 +200,7 @@ class BrowserController(private val activity: Activity, private val bridge: Page
             webView = createWebView()
             // Loading a page that crashes the renderer again would loop, so leave that to the reader.
             showsPage = false
+            failure = null
             url = last
             return true
         }

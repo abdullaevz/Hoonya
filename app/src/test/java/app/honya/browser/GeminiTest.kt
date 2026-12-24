@@ -148,6 +148,24 @@ class GeminiTest {
         assertNull(gemini.problem.value)
     }
 
+    @Test fun tellsAUsedUpDayFromAUsedUpMinute() = runBlocking {
+        for ((body, problem) in listOf("RequestsPerDayPerModel" to GeminiProblem.DayLimit, """{"retryDelay": "45s"}""" to GeminiProblem.Limit)) {
+            val gemini = gemini { _, _ -> Reply(429, body) }
+            // The second page is not even sent, and the reason must stay the same.
+            repeat(2) {
+                assertTrue(runCatching { gemini.page(it, true, "yes") }.isFailure)
+                assertEquals(problem, gemini.problem.value)
+            }
+        }
+    }
+
+    @Test fun asksAModelWithASmallLimitLessOften() = runBlocking {
+        val gemini = gemini { request, onPiece -> answerAll(request, onPiece) }
+        gemini.model = GeminiModel.Helium
+        repeat(5) { gemini.page(it, true, "yes") }
+        assertEquals(List(4) { GeminiModel.Helium.id } + GeminiModel.FlashLite31.id, sent.map { it.model })
+    }
+
     @Test fun staysBelowTheLimitPerMinute() {
         val quota = ModelQuota(perMinute = 2)
         quota.askedAt(1000)

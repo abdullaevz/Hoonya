@@ -1,7 +1,7 @@
 package app.honya.browser.gemini
 
 /** Remembers how often a model was asked and until when it must be left alone. */
-class ModelQuota(private val perMinute: Int = 14) {
+class ModelQuota(private val perMinute: Int) {
     private val asked = ArrayDeque<Long>()
     private var restsUntil = NEVER
 

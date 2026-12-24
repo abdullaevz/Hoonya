@@ -57,7 +57,7 @@ Sorğu 4: səhifə 6, 7, 8    birlikdə
 | Qrupun dolmasını gözləmə | 2.5 s | az şəkilli səhifə ilişməsin |
 | Paralel sorğu | 2 | 5 paralel sorğu əlavə qazanc vermədi |
 | Ekrandakı səhifə | növbəsiz, tək, lazım olsa 3-cü sorğu | oxucu onu gözləyir |
-| Bir modelə dəqiqədə | ən çox 14 sorğu | sınaqda görünən limit 15 idi |
+| Bir modelə dəqiqədə | Flash-Lite modellərinə ən çox 14, digərlərinə 4 sorğu | pulsuz limitlərdən (15 və 5) bir az |
 
 ### Sorğunun içi
 
@@ -89,6 +89,16 @@ Göstərişin tam mətni `GeminiPrompt.kt` faylındadır.
 3. `gemini-helium`
 
 Model vaxtında ilk balonu verməsə, növbəti model də soruşulur və tez cavab verən qalır. Gözləmə vaxtı modeldən asılıdır, birinci üçün 1.5 saniyədir. Cavab yarıda 3 saniyə dayansa, qalan balonlar başqa modelə keçir. Axıra qədər tərcümə olunmayan balonu ML Kit tamamlayır.
+
+AI Studio-da 24 dekabr 2026-da görünən pulsuz limitlər:
+
+| Model | Dəqiqədə | Gündə |
+|---|---|---|
+| 3.1 Flash-Lite, 3.5 Flash-Lite | 15 | 500 |
+| Helium, 4 Hydrogen, 3.6 Flash | 5 | 20 |
+| 4 Helium, 3.5 Flash | məlum deyil | məlum deyil |
+
+Helium sınaqda 3.5 Flash-Lite-dan yaxşı tərcümə etsə də, gündə 20 sorğuya görə sonuncudur.
 
 Ayarlarda başqa model də seçmək olar. Seçilən model birinci soruşulur, standart modellər ehtiyatda qalır.
 

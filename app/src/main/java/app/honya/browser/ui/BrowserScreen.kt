@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -75,6 +76,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.honya.browser.R
 import app.honya.browser.browser.BrowserController
 import app.honya.browser.browser.PageBridge
+import app.honya.browser.browser.PageFailure
+import app.honya.browser.browser.PageProblem
 import app.honya.browser.browser.PageStatus
 import app.honya.browser.browser.resolveAddress
 import app.honya.browser.data.Settings
@@ -115,7 +118,8 @@ fun BrowserScreen(
         TopBar(browser, status, settings, onChange)
         if (browser.showsPage) {
             Notice(browser.canTranslate, status, rest, problem.takeIf { settings.translator == TranslatorChoice.Gemini }, packs, onDownload)
-            Page(browser, Modifier.weight(1f))
+            val failure = browser.failure
+            if (failure == null) Page(browser, Modifier.weight(1f)) else FailedPage(failure, browser, Modifier.weight(1f))
             TranslationLine(progress.takeIf { status is PageStatus.Translating })
         } else {
             StartPage(settings.direction.target, onOpen = browser::open)
@@ -140,6 +144,53 @@ private fun Page(browser: BrowserController, modifier: Modifier) {
             },
             // Without clipping, a page that is still loading paints over the address bar.
             modifier = modifier.fillMaxWidth().clipToBounds(),
+        )
+    }
+}
+
+/** Says in plain words why the page did not open, and offers the two ways out. */
+@Composable
+private fun FailedPage(failure: PageFailure, browser: BrowserController, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val site = failure.url.toUri().host?.removePrefix("www.") ?: failure.url
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 32.dp)) {
+        Text(
+            stringResource(if (failure.problem == PageProblem.Offline) R.string.page_offline_title else R.string.page_failed_title),
+            Modifier.semantics { heading() },
+            color = colors.onBackground,
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        Text(
+            when (failure.problem) {
+                PageProblem.Offline -> stringResource(R.string.page_offline)
+                PageProblem.NotFound -> stringResource(R.string.page_not_found, site)
+                PageProblem.NoAnswer -> stringResource(R.string.page_no_answer, site)
+                PageProblem.TooSlow -> stringResource(R.string.page_too_slow, site)
+                PageProblem.Insecure -> stringResource(R.string.page_insecure, site)
+                PageProblem.Other -> stringResource(R.string.page_failed, site)
+            },
+            Modifier.padding(top = 8.dp),
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        // Comic sites often send the reader to an ad, and those addresses are often dead.
+        if (failure.problem == PageProblem.NotFound || failure.problem == PageProblem.NoAnswer) {
+            Text(
+                stringResource(R.string.page_failed_ad),
+                Modifier.padding(top = 8.dp),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button({ browser.goBack() }, shape = RoundedCornerShape(8.dp)) { Text(stringResource(R.string.back)) }
+            TextButton(browser::reload) { Text(stringResource(R.string.try_again)) }
+        }
+        Text(
+            failure.detail,
+            Modifier.padding(top = 24.dp),
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }
@@ -371,6 +422,7 @@ private fun Notice(
             when (problem) {
                 GeminiProblem.Key -> R.string.gemini_problem_key
                 GeminiProblem.Limit -> R.string.gemini_problem_limit
+                GeminiProblem.DayLimit -> R.string.gemini_problem_day_limit
                 GeminiProblem.Busy -> R.string.gemini_problem_busy
                 GeminiProblem.Offline -> R.string.gemini_problem_offline
             },

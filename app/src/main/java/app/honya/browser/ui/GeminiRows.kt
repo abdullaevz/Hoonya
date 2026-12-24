@@ -73,7 +73,10 @@ internal fun GeminiRows(
             choices = GeminiModel.entries,
             selected = model,
             label = { it.label() },
-            note = { stringResource(it.note) },
+            note = { choice ->
+                val limit = choice.perDay?.let { " " + stringResource(R.string.model_per_day, it) }.orEmpty()
+                stringResource(choice.note) + limit
+            },
             onPick = onModel,
             onClose = { choosing = false },
         )

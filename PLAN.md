@@ -192,6 +192,12 @@ Təklif: OCR-də PP-OCRv6 + ML Kit birlikdə (edildi); tərcümədə ML Kit dər
 
 **Sıra və fon (0.8.0, telefonda yoxlanmayıb):** şəkillərin yüklənməsi `document`-dən dinlənir (`window`-a bu xəbər gəlmir, ona görə ilk səhifələr gec tapılırdı). Oxuma növbəsi (`TurnQueue`) ekrandakını, sonra yuxarıdakını önə alır, sürüşdürəndə yenilənir; yükləmələr paraleldir. Rəsm üstündəki yazıda yalnız hərf və kontur silinir (`TextEraser`), altı ətrafdakı naxışla doldurulur (`Inpainter`). Yazının rəngi, konturu və əyriliyi orijinaldan götürülür. Gemini səs effektini, paltar yazısını və su nişanını `skip` ilə ayırır.
 
+**0.8.3 (telefonda yoxlanmayıb):** standart sıra `3.1-flash-lite`, `3.5-flash-lite`, `gemini-helium` (Helium-un gündə 20 pulsuz sorğusu var, Flash-Lite-ların 500). Dəqiqəlik limit modelə görədir: 14 və 4. Gündəlik limit model siyahısında yazılır.
+
+**0.8.2 (telefonda yoxlanmayıb):** açılmayan səhifə üçün app-in öz mesajı (`PageFailure`). Dəqiqəlik və günlük Gemini limiti ayrı bildirilir.
+
+**Sonraya saxlanıldı, Gemini-yə göndərmə üsulu:** istifadəçinin fikri bölümün mətnini sıra ilə bir sorğuda göndərməkdir (az sorğu, bütöv kontekst). Zəif yeri: 20 səhifənin hamısı oxunana qədər ilk balon təxminən 21 s gözləyər. Təklif olunan orta yol: 1-ci səhifə tək, sonra böyüyən qruplar (3, sonra 5-6 səhifə), hər sorğuya son 5 balon əvəzinə bölümün indiyə qədərki bütün mətni və tərcüməsi. Əvvəl kompüterdə indiki üsulla müqayisə edilməlidir: ilk balon, 10 səhifə, sorğu sayı, adların sabitliyi, uzun kontekstin sürətə təsiri. Kontekst üçün ideya: ən çox son 100 balon, Gemini səhifəni rədd etsə, kontekstsiz təkrar. İstifadəçi hələlik saxlayıb, göndərmə üsulu dəyişmir.
+
 **Müzakirədə:** manqa modu, balonların oxu sırası və əvvəlki balonların kontekst kimi verilməsi, əvvəl ML Kit sonra Hy-MT3.
 
 **Yeni model əlavə etmək:** `TranslatorChoice`-a sətir, `TextTranslator` sinfi, `Translators.pick`, Ayarlarda sətir.

@@ -4,7 +4,7 @@
 
 Saytları və komiksləri oxuduğun yerdə tərcümə edən Android brauzeri. Manqa, manhwa, manhua və webtoon səhifələrində orijinal yazı silinir, tərcümə balonun içinə yazılır.
 
-**Versiya:** 0.8.1 (sınaq mərhələsi) · **Android:** 8.0 və yuxarı · **Qiymət:** pulsuz
+**Versiya:** 0.8.3 (sınaq mərhələsi) · **Android:** 8.0 və yuxarı · **Qiymət:** pulsuz
 
 ![Orijinal səhifə, ML Kit və Hy-MT3 tərcüməsi yan-yana](muqayise/2_black_jack_dialoq.jpg)
 

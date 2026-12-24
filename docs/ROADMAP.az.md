@@ -2,7 +2,7 @@
 
 [English](ROADMAP.md) · **Azərbaycanca**
 
-Vəziyyət: 0.8.1, 24 dekabr 2026.
+Vəziyyət: 0.8.3, 24 dekabr 2026.
 
 ## Telefonda nə yoxlanıb
 

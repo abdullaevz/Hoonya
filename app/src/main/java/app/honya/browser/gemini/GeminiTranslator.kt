@@ -22,7 +22,7 @@ import java.io.IOException
 import java.util.TreeMap
 
 /** Why ML Kit is translating although Gemini was chosen. */
-enum class GeminiProblem { Key, Limit, Busy, Offline }
+enum class GeminiProblem { Key, Limit, DayLimit, Busy, Offline }
 
 enum class KeyCheck { Works, Wrong, Offline }
 
@@ -57,7 +57,7 @@ class GeminiTranslator(
     private val _timing = MutableStateFlow<PageTiming?>(null)
     val timing = _timing.asStateFlow()
 
-    private val quotas = GeminiModel.entries.associateWith { ModelQuota() }
+    private val quotas = GeminiModel.entries.associateWith { ModelQuota(it.perMinute) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private inner class Waiting(val page: ScenePage) {
@@ -223,7 +223,7 @@ class GeminiTranslator(
             // A short wait for a free place is better than a page in another style.
             val wait = model.order.filter { it !in tried }.minOfOrNull { quotas.getValue(it).waitAt(clock()) } ?: return@coroutineScope
             if (wait > PATIENCE) {
-                if (_problem.value == null) _problem.value = GeminiProblem.Limit
+                if (_problem.value == null || _problem.value == GeminiProblem.Limit) _problem.value = limit()
                 return@coroutineScope
             }
             delay(wait + 10)
@@ -258,7 +258,13 @@ class GeminiTranslator(
             }
         }
         jobs.values.forEach { it.cancel() }
-        if (leader == null && problem != null) _problem.value = problem
+        if (leader == null && problem != null) _problem.value = if (problem == GeminiProblem.Limit) limit() else problem
+    }
+
+    /** Tells a used up day from a used up minute by how long every model still has to rest. */
+    private fun limit(): GeminiProblem {
+        val wait = model.order.minOf { quotas.getValue(it).waitAt(clock()) }
+        return if (wait > LONG_REST) GeminiProblem.DayLimit else GeminiProblem.Limit
     }
 
     /** Notes how long the model has to be left alone. Null when it answered, also if it refused the page. */
@@ -283,6 +289,7 @@ class GeminiTranslator(
         private const val MOST_BALLOONS = 45
         private const val ROUNDS = 3
         private const val PATIENCE = 10_000L
+        private const val LONG_REST = 10 * ModelQuota.MINUTE
 
         /** How many balloons of the page before are sent along, and how far up that page may be. */
         private const val CONTEXT = 5

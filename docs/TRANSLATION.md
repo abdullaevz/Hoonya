@@ -57,7 +57,7 @@ Request 4: pages 6, 7, 8    together
 | Wait for a group to fill | 2.5 s | sites with few pictures do not get stuck |
 | Requests at a time | 2 | 5 at a time brought no further gain |
 | Page on the screen | no waiting, alone, as a third request if needed | the reader is looking at it |
-| Per model and minute | 14 requests at most | the limit seen in tests was 15 |
+| Per model and minute | 14 requests at most for the Flash-Lites, 4 for the others | one below the free limits of 15 and 5 |
 
 ### What a request contains
 
@@ -89,6 +89,16 @@ The full instruction is in `GeminiPrompt.kt`.
 3. `gemini-helium`
 
 If a model does not deliver its first balloon in time, the next one is asked as well, and the first to answer wins. The waiting time depends on the model and is 1.5 seconds for the first. If an answer stalls for 3 seconds halfway, the remaining balloons go to another model. ML Kit completes any balloon that is still missing at the end.
+
+Free limits seen in AI Studio on 24 December 2026:
+
+| Model | Per minute | Per day |
+|---|---|---|
+| 3.1 Flash-Lite, 3.5 Flash-Lite | 15 | 500 |
+| Helium, 4 Hydrogen, 3.6 Flash | 5 | 20 |
+| 4 Helium, 3.5 Flash | not known | not known |
+
+Helium comes last because of its 20 requests a day, although it translated better than 3.5 Flash-Lite in the tests.
 
 Another model can be chosen in the settings. It is then asked first, with the standard models as backup.
 

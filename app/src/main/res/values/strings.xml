@@ -42,6 +42,7 @@
     <string name="model_hydrogen_4_note">2 to 9 seconds a page.</string>
     <string name="model_flash_35_note">The most natural wording, but 4 to 23 seconds a page and often overloaded.</string>
     <string name="model_flash_36_note">Natural wording. About 8 seconds a page and often overloaded.</string>
+    <string name="model_per_day">Free limit: %1$d requests a day.</string>
     <string name="gemini_timing">Last page: read in %1$s s, first balloon after %2$s s, all after %3$s s. %4$s</string>
     <string name="gemini_key">Gemini API key</string>
     <string name="gemini_key_none">Not set</string>
@@ -55,7 +56,8 @@
     <string name="gemini_key_offline">Could not reach Google. Try again.</string>
     <string name="gemini_key_reset">Go back to the built-in key</string>
     <string name="gemini_problem_key">Google does not accept the Gemini key. ML Kit is translating. Change the key in the settings.</string>
-    <string name="gemini_problem_limit">The free Gemini requests are used up for now. ML Kit is translating meanwhile.</string>
+    <string name="gemini_problem_limit">Gemini’s free limit per minute is full. ML Kit is translating until it frees up.</string>
+    <string name="gemini_problem_day_limit">Today’s free Gemini requests are used up. ML Kit is translating instead.</string>
     <string name="gemini_problem_busy">Gemini is overloaded. ML Kit is translating meanwhile.</string>
     <string name="gemini_problem_offline">Gemini cannot be reached. ML Kit is translating meanwhile.</string>
 
@@ -144,6 +146,17 @@
     <string name="start_title">Open a page to read it in %1$s</string>
     <string name="start_body">Text further down is translated before you reach it.</string>
     <string name="start_try">Pages to try</string>
+
+    <string name="page_failed_title">This page did not open</string>
+    <string name="page_offline_title">No internet connection</string>
+    <string name="page_offline">Turn on Wi-Fi or mobile data, then try again.</string>
+    <string name="page_not_found">There is no site at %1$s, or it cannot be found right now.</string>
+    <string name="page_no_answer">%1$s did not accept the connection.</string>
+    <string name="page_too_slow">%1$s took too long to answer.</string>
+    <string name="page_insecure">A secure connection to %1$s could not be made.</string>
+    <string name="page_failed">%1$s could not be loaded.</string>
+    <string name="page_failed_ad">If an ad brought you here, go back to your page.</string>
+    <string name="try_again">Try again</string>
 
     <string name="need_packs">Needs a language pack: %1$s</string>
     <string name="download">Download</string>
