@@ -1,87 +1,123 @@
 <p align="center">
-  <img src="docs/images/logo.svg" width="128" alt="Hoonya logo: an open book between two speech balloons">
+  <img src="docs/images/hero.svg" width="100%" alt="Hoonya loqosu və tərcümə olunmuş komiks səhifəsi">
 </p>
 
-# Hoonya
+<h1 align="center">Hoonya</h1>
 
-**English** · [Azərbaycanca](README.az.md)
+<p align="center"><b>Saytları və komiksləri oxuduğun yerdə tərcümə edən Android brauzeri</b></p>
 
-An Android browser that translates websites and comics right where you read them. In manga, manhwa, manhua and webtoons, the original lettering is removed and the translation is written into the balloon.
+<p align="center">
+  <img src="https://img.shields.io/badge/versiya-0.10.3%20s%C4%B1naq-FF5F49?style=flat-square&labelColor=23113B" alt="versiya: 0.10.3 sınaq">
+  <img src="https://img.shields.io/badge/Android-8.0%2B-7A50BE?style=flat-square&labelColor=23113B" alt="Android: 8.0+">
+  <img src="https://img.shields.io/badge/pulsuz-57349A?style=flat-square" alt="pulsuz">
+</p>
 
-**Version:** 0.10.3 (testing) · **Android:** 8.0 and newer · **Price:** free
+<p align="center">
+  <a href="#başlamaq">Başlamaq</a> ·
+  <a href="#tərcümə-sistemləri">Tərcümə sistemləri</a> ·
+  <a href="#məxfilik">Məxfilik</a> ·
+  <a href="#sənədlər">Sənədlər</a>
+</p>
 
-![Original page next to the ML Kit and Hy-MT3 translations](muqayise/2_black_jack_dialoq.jpg)
+<p align="center"><b>Azərbaycanca</b> · <a href="README.en.md">English</a></p>
 
-*Left to right: original, ML Kit, Hy-MT3, translated into Turkish. Made with the text removal used before 0.8.0. "Say Hello to Black Jack" © Shuho Sato, free use permitted by the author.*
+---
 
-## What it does
+Manqa, manhwa, manhua və webtoon səhifələrində orijinal yazı silinir, tərcümə balonun içinə yazılır. Sayt mətni isə sürüşdürdükcə dəyişir, dizayn və linklər yerində qalır.
 
-- **Website text** is translated as you scroll. The layout and the links stay in place.
-- **Comics** are read from the picture, and the lettering is replaced with the translation.
-- **Reading order** is respected: panel by panel, right to left for manga and left to right for long strips.
-- **The interface** comes in Azerbaijani, Turkish and English, with a light and a dark theme. Both can be changed in the settings.
-- **Five translation languages:** Turkish, English, Spanish, Japanese and Chinese, in any direction. The source language can be detected automatically.
-- **A progress line** under the address bar shows how much of the page is ready.
-- **Continue reading:** the start page lists the comics you read last. This can be switched off.
+<p align="center">
+  <img src="muqayise/2_black_jack_dialoq.jpg" width="100%" alt="Orijinal səhifə, ML Kit və Hy-MT3 tərcüməsi yan-yana">
+</p>
 
-## Translation engines
+<p align="center"><sub>
+  Soldan sağa: orijinal, ML Kit, Hy-MT3. Şəkil 0.8.0-dan əvvəlki yazı silmə üsulu ilə hazırlanıb.<br>
+  "Say Hello to Black Jack" © Shuho Sato, müəllif sərbəst istifadəyə icazə verib.
+</sub></p>
 
-You pick one in the settings. ML Kit is the default.
+## Nə edir
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>Komikslər</b><br>Yazı şəkildən oxunur, silinir və yerinə tərcümə yazılır.</td>
+    <td width="50%" valign="top"><b>Sayt mətni</b><br>Sürüşdürdükcə tərcümə olunur, dizayn və linklər qalır.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Oxu sırası</b><br>Panel-panel: manqada sağdan sola, uzun zolaqlarda soldan sağa.</td>
+    <td width="50%" valign="top"><b>Beş tərcümə dili</b><br>Türk, ingilis, ispan, yapon, çin. İstənilən istiqamətdə, mənbə dili avtomatik də tanınır.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Tərəqqi xətti</b><br>Ünvan sətrinin altında səhifənin nə qədərinin hazır olduğu görünür.</td>
+    <td width="50%" valign="top"><b>Oxumağa davam et</b><br>Son oxunan komikslər başlanğıc səhifəsindədir. Söndürmək olur.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Üç menyu dili</b><br>Azərbaycanca, türkcə və ingiliscə. Ayarlarda dəyişir.</td>
+    <td width="50%" valign="top"><b>Ağ və qara tema</b><br>Telefonun temasına uyğunlaşır və ya Ayarlarda seçilir.</td>
+  </tr>
+</table>
+
+## Tərcümə sistemləri
+
+Ayarlarda biri seçilir. Defolt ML Kit-dir.
 
 | | Google ML Kit | Hy-MT3 | Google Gemini |
 |---|---|---|---|
-| Runs on | the phone | the phone | Google's servers |
-| Internet | only to download language packs | only to download the model | always |
-| Download | about 30 MB per language | 1.35 GB | none |
-| Translates | websites and comics | websites and comics | comics only, ML Kit does the website |
-| Context | sentence | balloon | whole page and the 5 balloons before it |
-| Needs | language packs | a 64-bit phone | a free API key, and language packs for website text |
+| Harada işləyir | telefonda | telefonda | Google serverində |
+| İnternet | yalnız dil paketini yükləmək üçün | yalnız modeli yükləmək üçün | həmişə |
+| Yükləmə | dil başına təxminən 30 MB | 1.35 GB | yoxdur |
+| Nəyi tərcümə edir | sayt və komiks | sayt və komiks | yalnız komiks, saytı ML Kit edir |
+| Kontekst | cümlə | balon | bütün səhifə və əvvəlki 5 balon |
+| Tələb | dil paketi | 64-bit telefon | pulsuz API açarı və sayt mətni üçün dil paketi |
 
-When the chosen engine cannot work, ML Kit steps in and the browser says why. More in [Translation engines](docs/TRANSLATION.md).
+Seçilmiş sistem işləyə bilməyəndə yerinə ML Kit keçir və səbəb brauzerdə yazılır. Ətraflı: [Tərcümə sistemləri](docs/TRANSLATION.md).
 
-## Getting started
+## Başlamaq
 
-There is no published APK yet, so you have to build the app yourself.
+> [!NOTE]
+> Hazır APK hələ dərc olunmayıb, app-i özün yığmalısan.
 
-1. Download the repository and open the folder in Android Studio.
-2. Connect your phone by USB and press **Run**.
-3. Tap the settings icon in the floating bar at the bottom, choose your languages and download the language packs.
-4. Go back and type the address of a site.
+1. Repo-nu yüklə və qovluğu Android Studio-da aç.
+2. Telefonu USB ilə qoş və **Run** düyməsinə bas.
+3. Aşağıdakı üzən paneldə ayarlar ikonuna toxun, dilləri seç, dil paketini yüklə.
+4. Geri qayıt və saytın ünvanını yaz.
 
-For Gemini, create a free key in [Google AI Studio](https://aistudio.google.com) and enter it under **Gemini API key** in the settings.
+Gemini üçün [Google AI Studio](https://aistudio.google.com)-da pulsuz açar yarat və Ayarlarda **Gemini API açarı** sətrinə yaz.
 
-Requirements, command line builds and tests: [Building](docs/BUILDING.md).
+Tələblər, komanda sətri ilə yığma və testlər: [Qurma bələdçisi](docs/BUILDING.md).
 
-## Privacy
+## Məxfilik
 
-- There are no accounts, no ads and no Hoonya server.
-- ML Kit and Hy-MT3 translate on the phone itself.
-- **With Gemini, the text of the comic is sent to Google.** The picture is not. How Google handles data from free use depends on its terms.
-- The list of comics you read, with the icons of the sites, stays on the phone. **Clear browsing data** deletes it.
-- An API key entered in the settings is stored encrypted on the phone.
-- The app downloads comic pictures from the site a second time, because a page script cannot read the pixels of a picture from another domain.
+> [!IMPORTANT]
+> **Gemini seçiləndə komiksin mətni Google-a göndərilir.** Şəkil göndərilmir. Pulsuz istifadədə məlumatın necə işlənməsi Google-un şərtlərindən asılıdır.
 
-## Documentation
+- Hesab, reklam və Hoonya-ya məxsus server yoxdur.
+- ML Kit və Hy-MT3 mətni telefonun özündə tərcümə edir.
+- Oxunan komikslərin siyahısı və saytların ikonları yalnız telefonda qalır. **Brauzer məlumatlarını təmizlə** onu silir.
+- Ayarlarda yazılan API açarı telefonda şifrəli saxlanır.
+- Komiks şəkillərini app saytdan ikinci dəfə yükləyir, çünki səhifə skripti başqa domendəki şəklin piksellərini oxuya bilmir.
 
-| Document | What it covers |
+## Sənədlər
+
+| Sənəd | Nə haqqında |
 |---|---|
-| [Changelog](CHANGELOG.md) | what changed in each version |
-| [Architecture](docs/ARCHITECTURE.md) | how the code is organised and how a page is processed |
-| [Translation engines](docs/TRANSLATION.md) | how ML Kit, Hy-MT3 and Gemini work |
-| [Benchmarks](docs/BENCHMARKS.md) | speed, quality and test conditions |
-| [Building](docs/BUILDING.md) | builds, tests and the API key |
-| [Roadmap](docs/ROADMAP.md) | known issues and what comes next |
-| [Plan journal](PLAN.md) (Azerbaijani only) | the first plan and a history of decisions |
+| [Dəyişikliklər](CHANGELOG.md) | hər versiyada nə dəyişib |
+| [Arxitektura](docs/ARCHITECTURE.md) | kodun quruluşu və bir səhifənin yolu |
+| [Tərcümə sistemləri](docs/TRANSLATION.md) | ML Kit, Hy-MT3 və Gemini necə işləyir |
+| [Ölçmələr](docs/BENCHMARKS.md) | sürət, keyfiyyət və sınaq şərtləri |
+| [Qurma bələdçisi](docs/BUILDING.md) | yığma, testlər, API açarı |
+| [Yol xəritəsi](docs/ROADMAP.md) | məlum problemlər və növbəti işlər |
+| [Plan jurnalı](PLAN.md) | ilkin plan və qərarların xronologiyası |
 
-## Built with
+## İstifadə olunan layihələr
 
-| Project | Used for | License |
+| Layihə | Nə üçün | Lisenziya |
 |---|---|---|
-| [llama.cpp](https://github.com/ggml-org/llama.cpp) v1.2.0 | running Hy-MT3 on the phone | [MIT](app/src/main/cpp/llama.cpp/LICENSE) |
-| [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), PP-OCRv6 small | reading text from pictures | [Apache 2.0](app/src/main/assets/ppocr/LICENSE.txt) |
-| [Hy-MT3 1.8B](https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF) | translation model, downloaded separately | Apache 2.0 |
-| Google ML Kit | translation, language detection, text recognition | Google's terms |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) v1.2.0 | Hy-MT3-ü telefonda işlətmək | [MIT](app/src/main/cpp/llama.cpp/LICENSE) |
+| [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), PP-OCRv6 small | şəkildən mətn oxumaq | [Apache 2.0](app/src/main/assets/ppocr/LICENSE.txt) |
+| [Hy-MT3 1.8B](https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF) | tərcümə modeli, app-dən ayrıca yüklənir | Apache 2.0 |
+| Google ML Kit | tərcümə, dil tanıma, mətn oxuma | Google şərtləri |
 
-The comic pages in `muqayise/` belong to their authors: "Say Hello to Black Jack" © Shuho Sato (free use permitted) and "Ubunchu!" © Hiroshi Seo, CC BY-NC 3.0.
+`muqayise/` qovluğundakı komiks səhifələri müəlliflərinə məxsusdur: "Say Hello to Black Jack" © Shuho Sato (sərbəst istifadəyə icazə verilib) və "Ubunchu!" © Hiroshi Seo, CC BY-NC 3.0.
 
-No license has been chosen for Hoonya's own code yet.
+## Lisenziya
+
+Hoonya-nın öz kodu üçün lisenziya hələ seçilməyib.

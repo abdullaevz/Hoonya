@@ -2,7 +2,7 @@
 
 Tarix: 2026-12-22
 
-> Bu sənəd ilkin plan və qərarların jurnalıdır, bəzi bölmələri köhnəlib. Cari vəziyyət: [README](README.az.md), [arxitektura](docs/ARCHITECTURE.az.md), [yol xəritəsi](docs/ROADMAP.az.md).
+> Bu sənəd ilkin plan və qərarların jurnalıdır, bəzi bölmələri köhnəlib. Cari vəziyyət: [README](README.md), [arxitektura](docs/ARCHITECTURE.md), [yol xəritəsi](docs/ROADMAP.md).
 
 ## 1. Məqsəd
 

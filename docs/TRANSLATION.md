@@ -1,67 +1,71 @@
-# Translation engines
+<img src="images/header-translation.svg" width="100%" alt="">
 
-**English** · [Azərbaycanca](TRANSLATION.az.md)
+# Tərcümə sistemləri
 
-There are three engines, and the reader picks one in the settings. See [Benchmarks](BENCHMARKS.md) for how the numbers were measured.
+[← Hoonya](../README.md) &nbsp;|&nbsp; **Azərbaycanca** · [English](TRANSLATION.en.md)
 
-## Which one to choose
+Üç sistem var və istifadəçi Ayarlarda birini seçir. Rəqəmlərin hansı şəraitdə alındığı [Ölçmələr](BENCHMARKS.md) sənədindədir.
 
-| Goal | Engine |
+**Bu sənəddə:** [Hansını seçmək](#hansını-seçmək) · [ML Kit](#google-ml-kit) · [Hy-MT3](#hy-mt3) · [Gemini](#google-gemini) · [18+ məzmun](#18-məzmun) · [API açarı](#api-açarı)
+
+## Hansını seçmək
+
+| Məqsəd | Sistem |
 |---|---|
-| It should just work and be light on the battery | **ML Kit** |
-| Meaning and context in comics matter, and there is internet | **Gemini** |
-| Text should stay on the phone, but read better than ML Kit | **Hy-MT3** |
+| Sadəcə işləsin, batareya az getsin | **ML Kit** |
+| Komiksdə məna və kontekst vacibdir, internet var | **Gemini** |
+| Mətn telefondan çıxmasın, ML Kit-dən yaxşı olsun | **Hy-MT3** |
 
 ## Google ML Kit
 
-- The default, and the stand-in when another engine cannot work.
-- It translates sentence by sentence and goes through English. That is the main reason meaning gets lost from Japanese to Turkish.
-- Each language needs a pack of about 30 MB. English is included.
+- Defolt sistemdir və digərləri işləməyəndə onları əvəz edir.
+- Mətni cümlə-cümlə, ingilis dili üzərindən tərcümə edir. Yapondan türkcəyə məna itkisinin əsas səbəbi budur.
+- Hər dil üçün təxminən 30 MB paket lazımdır, ingilis dili hazır gəlir.
 
 ## Hy-MT3
 
-A model from Tencent with 1.8 billion parameters (Q4_K_M) that runs on the phone with llama.cpp.
+Tencent-in 1.8 milyard parametrli modelidir (Q4_K_M), telefonda llama.cpp ilə işləyir.
 
-- The file is 1.35 GB. It comes from Hugging Face and is verified with SHA-256.
-- Each balloon is sent on its own, so the model does not see its neighbours. In tests, adding them did not help a model of this size.
-- Comics are translated before the text around them.
-- It uses 4 processor threads. The two fastest cores are left free on purpose.
+- Fayl 1.35 GB-dır, Hugging Face-dən yüklənir və SHA-256 ilə yoxlanır.
+- Hər balon ayrıca göndərilir, model qonşu balonları görmür. Sınaqda qonşu balonları vermək bu ölçüdə modelə kömək etmədi.
+- Komikslər sayt mətnindən əvvəl tərcümə olunur.
+- 4 prosessor axını işlədir. Ən sürətli iki nüvə qəsdən boş saxlanır.
 
-**When it rests.** ML Kit takes over in these cases:
+**Dincəlmə qaydası.** Bu hallarda yerinə ML Kit işləyir:
 
-| Reason | Stops | Resumes |
+| Səbəb | Dayanır | Davam edir |
 |---|---|---|
-| Heat | battery at 45 °C, or Android reports severe heat | below 42 °C |
-| Battery | 15% or less while unplugged | above 20%, or when plugged in |
-| Error | the model cannot be opened | when Hy-MT3 is selected again or the app restarts |
+| Qızma | batareya 45 °C və ya Android ciddi qızma bildirəndə | 42 °C-dən aşağı düşəndə |
+| Batareya | şarjsız 15% və aşağı | 20%-dən yuxarı və ya şarja qoşulanda |
+| Xəta | model açılmayanda | Hy-MT3 yenidən seçiləndə və ya app yenidən açılanda |
 
-The model leaves memory 5 seconds after the app goes to the background.
+App fona keçəndən 5 saniyə sonra model yaddaşdan çıxır.
 
 ## Google Gemini
 
-Gemini translates comics only. Ordinary website text stays with ML Kit, so it does not use up the free requests.
+Yalnız komiksləri tərcümə edir. Pulsuz sorğular bitməsin deyə saytın adi mətni ML Kit-də qalır.
 
-### How pages are sent
+### Səhifə necə göndərilir
 
 ```text
-Request 1: page 1           alone
-Request 2: page 2           alone, at the same time as 1
-Request 3: pages 3, 4, 5    together
-Request 4: pages 6, 7, 8    together
+Sorğu 1: səhifə 1          tək
+Sorğu 2: səhifə 2          tək, 1-ci ilə eyni vaxtda
+Sorğu 3: səhifə 3, 4, 5    birlikdə
+Sorğu 4: səhifə 6, 7, 8    birlikdə
 ```
 
-| Rule | Value | Reason |
+| Qayda | Dəyər | Səbəb |
 |---|---|---|
-| First pages sent alone | 2 | the first balloon appears sooner |
-| Group size | 3 pages, 45 balloons at most | fewer requests, shared context |
-| Wait for a group to fill | 2.5 s | sites with few pictures do not get stuck |
-| Requests at a time | 2 | 5 at a time brought no further gain |
-| Page on the screen | no waiting, alone, as a third request if needed | the reader is looking at it |
-| Per model and minute | 14 requests at most for the Flash-Lites, 4 for the others | one below the free limits of 15 and 5 |
+| Tək göndərilən ilk səhifələr | 2 | ilk balon tez görünsün |
+| Qrupun ölçüsü | 3 səhifə, ən çox 45 balon | sorğuya qənaət, ortaq kontekst |
+| Qrupun dolmasını gözləmə | 2.5 s | az şəkilli səhifə ilişməsin |
+| Paralel sorğu | 2 | 5 paralel sorğu əlavə qazanc vermədi |
+| Ekrandakı səhifə | növbəsiz, tək, lazım olsa 3-cü sorğu | oxucu onu gözləyir |
+| Bir modelə dəqiqədə | Flash-Lite modellərinə ən çox 14, digərlərinə 4 sorğu | pulsuz limitlərdən (15 və 5) bir az |
 
-### What a request contains
+### Sorğunun içi
 
-Only the text that was read is sent, never the picture:
+Şəkil yox, yalnız oxunmuş mətn gedir:
 
 ```json
 {
@@ -73,46 +77,64 @@ Only the text that was read is sent, never the picture:
 }
 ```
 
-- `previous` holds the last 5 balloons of the page before and is only context.
-- `id` brings each translation back to its balloon.
-- `skip` in the answer marks sound effects, words on clothes, signatures and watermarks. That text stays as drawn.
-- The instruction asks the model to correct reading mistakes, keep names unchanged and be brief.
+- `previous` əvvəlki səhifənin son 5 balonudur və yalnız kontekst üçündür.
+- `id` tərcüməni öz balonuna qaytarır.
+- Cavabda `skip` səs effekti, paltar yazısı, imza və su nişanı deməkdir. Belə yazı olduğu kimi qalır.
+- Göstəriş modeldən oxuma səhvlərini düzəltməyi, adları dəyişməməyi və qısa yazmağı istəyir.
 
-The full instruction is in `GeminiPrompt.kt`.
+Göstərişin tam mətni `GeminiPrompt.kt` faylındadır.
 
-### When a model is slow
+### Model ilişəndə
 
-**Hoonya standard** uses the models in this order:
+**Hoonya standart** seçimi modelləri bu sıra ilə işlədir:
+
+```mermaid
+flowchart LR
+    A["3.1 Flash-Lite"] --> B["3.5 Flash-Lite"] --> C["Helium"] -->|"çatışmayan balonlar"| D["ML Kit"]
+    classDef page fill:#F5EFFB,stroke:#7A50BE,color:#23113B
+    classDef app fill:#7A50BE,stroke:#57349A,color:#FFFFFF
+    classDef engine fill:#FFD9D0,stroke:#FF5F49,color:#5C1609
+    class A,B,C engine
+    class D app
+```
 
 1. `gemini-3.1-flash-lite`
 2. `gemini-3.5-flash-lite`
 3. `gemini-helium`
 
-If a model does not deliver its first balloon in time, the next one is asked as well, and the first to answer wins. The waiting time depends on the model and is 1.5 seconds for the first. If an answer stalls for 3 seconds halfway, the remaining balloons go to another model. ML Kit completes any balloon that is still missing at the end.
+Model vaxtında ilk balonu verməsə, növbəti model də soruşulur və tez cavab verən qalır. Gözləmə vaxtı modeldən asılıdır, birinci üçün 1.5 saniyədir. Cavab yarıda 3 saniyə dayansa, qalan balonlar başqa modelə keçir. Axıra qədər tərcümə olunmayan balonu ML Kit tamamlayır.
 
-Free limits seen in AI Studio on 24 December 2026:
+AI Studio-da 24 dekabr 2026-da görünən pulsuz limitlər:
 
-| Model | Per minute | Per day |
+| Model | Dəqiqədə | Gündə |
 |---|---|---|
 | 3.1 Flash-Lite, 3.5 Flash-Lite | 15 | 500 |
 | Helium, 4 Hydrogen, 3.6 Flash | 5 | 20 |
-| 4 Helium, 3.5 Flash | not known | not known |
+| 4 Helium, 3.5 Flash | məlum deyil | məlum deyil |
 
-Helium comes last because of its 20 requests a day, although it translated better than 3.5 Flash-Lite in the tests.
+Helium sınaqda 3.5 Flash-Lite-dan yaxşı tərcümə etsə də, gündə 20 sorğuya görə sonuncudur.
 
-Another model can be chosen in the settings. It is then asked first, with the standard models as backup.
+Ayarlarda başqa model də seçmək olar. Seçilən model birinci soruşulur, standart modellər ehtiyatda qalır.
 
-### Adult content
+### 18+ məzmun
 
-Gemini may refuse to translate NSFW (18+) or similar content. In that case ML Kit translates the missing balloons on the phone automatically. The quality may be lower, because ML Kit translates each balloon on its own, without context.
+> [!NOTE]
+> Gemini NSFW (18+) və bənzər məzmunu tərcümə etməkdən imtina edə bilər. Belə halda çatışmayan balonları telefondakı ML Kit avtomatik tərcümə edir. ML Kit balonları ayrı-ayrılıqda, kontekstsiz tərcümə etdiyi üçün keyfiyyət daha aşağı ola bilər.
 
-### API key
+### API açarı
 
-| Way | Where it is kept | Meant for |
+| Yol | Harada saxlanır | Kimin üçün |
 |---|---|---|
-| **Settings** | on the phone, encrypted with an Android Keystore key | every reader |
-| **`local.properties`** | inside the APK, where it can be read | builds for your own phone only |
+| **Ayarlar** | telefonda, Android Keystore açarı ilə şifrəli | hər istifadəçi |
+| **`local.properties`** | APK-nın içində, oxuna bilər | yalnız öz telefonun üçün yığanda |
 
-A key from the settings takes priority. `local.properties` is not in Git, but giving someone an APK built this way means giving them the key.
+Ayarlardakı açar üstündür.
 
-Limits apply to the Google project and not to the key, so more keys in the same project do not raise them.
+> [!WARNING]
+> `local.properties` Git-ə düşmür, amma belə yığılmış APK-nı başqasına vermək açarı vermək deməkdir.
+
+Limitlər açara yox, Google layihəsinə aiddir, ona görə eyni layihədə əlavə açar yaratmaq limiti artırmır.
+
+---
+
+[Bütün sənədlər](../README.md#sənədlər) &nbsp;|&nbsp; [Arxitektura](ARCHITECTURE.md) →

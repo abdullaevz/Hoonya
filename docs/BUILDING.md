@@ -1,29 +1,34 @@
-# Building
+<img src="images/header-building.svg" width="100%" alt="">
 
-**English** · [Azərbaycanca](BUILDING.az.md)
+# Qurma bələdçisi
 
-## Requirements
+[← Hoonya](../README.md) &nbsp;|&nbsp; **Azərbaycanca** · [English](BUILDING.en.md)
 
-| Tool | Version |
+**Bu sənəddə:** [Tələblər](#tələblər) · [Android Studio](#android-studio-ilə) · [Komanda sətri](#komanda-sətri-ilə) · [Gemini açarı](#gemini-açarı) · [Testlər](#testlər) · [Buraxılış](#buraxılış)
+
+## Tələblər
+
+| Alət | Versiya |
 |---|---|
-| Android Studio | a release that supports AGP 9.4.0 |
+| Android Studio | AGP 9.4.0-ı dəstəkləyən buraxılış |
 | Android SDK | 37 |
 | NDK | 27.2.12479018 |
 | CMake | 3.22.1 |
 
-Gradle 9.8.0 comes with the project. Install the NDK and CMake under **SDK Manager > SDK Tools**.
+Gradle 9.8.0 layihə ilə gəlir. NDK və CMake **SDK Manager > SDK Tools** bölməsindən quraşdırılır.
 
-Do not raise the AGP version above what your Android Studio supports, or the project will not open.
+> [!IMPORTANT]
+> AGP versiyasını Studio-nun dəstəklədiyindən yuxarı qaldırma, layihə açılmayacaq.
 
-## With Android Studio
+## Android Studio ilə
 
-1. Open the project folder and wait for the sync to finish.
-2. Turn on **USB debugging** on the phone and connect it.
-3. Press **Run**.
+1. Layihə qovluğunu aç və sinxronizasiyanın bitməsini gözlə.
+2. Telefonda **USB debugging** aç və telefonu qoş.
+3. **Run** düyməsinə bas.
 
-The first build takes long, because llama.cpp is compiled from source.
+İlk yığma uzun çəkir, çünki llama.cpp mənbədən tərtib olunur.
 
-## From the command line
+## Komanda sətri ilə
 
 Windows, PowerShell:
 
@@ -31,81 +36,90 @@ Windows, PowerShell:
 .\gradlew.bat assembleDebug
 ```
 
-macOS and Linux:
+macOS və Linux:
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-If Java is not found, point `JAVA_HOME` to the `jbr` folder inside Android Studio.
+Java tapılmasa, `JAVA_HOME` dəyişənini Android Studio-nun içindəki `jbr` qovluğuna yönəlt.
 
-The APKs are written to `app/build/outputs/apk/debug/`:
+APK-lar `app/build/outputs/apk/debug/` qovluğuna düşür:
 
-| File | Device |
+| Fayl | Cihaz |
 |---|---|
-| `app-arm64-v8a-debug.apk` | most modern phones |
-| `app-armeabi-v7a-debug.apk` | old 32-bit phones, without Hy-MT3 |
-| `app-x86_64-debug.apk` | emulator |
+| `app-arm64-v8a-debug.apk` | müasir telefonların çoxu |
+| `app-armeabi-v7a-debug.apk` | köhnə 32-bit telefonlar, Hy-MT3 yoxdur |
+| `app-x86_64-debug.apk` | emulyator |
 
-Install a new version over the old one. Uninstalling the app also removes the settings and the downloaded model.
+Yeni versiyanı köhnənin üstünə quraşdır. App-i silsən, ayarlar və yüklənmiş model də silinir.
 
-## Gemini key
+## Gemini açarı
 
-The project builds and runs without a key. The app then asks for one when Gemini is selected. Entering it in the app's settings is the recommended way.
+Açar olmadan da layihə yığılır və işləyir, sadəcə Gemini seçiləndə açar istənir. Açarı app-in Ayarlarında yazmaq tövsiyə olunur.
 
-If you build for your own phone only, you can also put it in `local.properties` in the project's root folder:
+Yalnız öz telefonun üçün yığırsansa, layihənin kökündəki `local.properties` faylına da yaza bilərsən:
 
 ```properties
-gemini.api.key=YOUR_OWN_KEY
+gemini.api.key=BURAYA_ÖZ_AÇARIN
 ```
 
 > [!WARNING]
-> This key can be extracted from the APK. Never give such an APK to anyone. To share one, leave the line empty and build again.
+> Bu açar APK-nın içindən çıxarıla bilər. Belə APK-nı heç kimə vermə. Paylaşmaq üçün sətri boş qoy və yenidən yığ.
 
-## Tests
+## Testlər
 
-Kotlin tests:
+Kotlin testləri:
 
 ```powershell
 .\gradlew.bat testDebugUnitTest
 ```
 
-Tests for the page scripts, which need Node.js:
+Link yerləşdirmə testləri, Node.js lazımdır:
 
 ```powershell
 node --test app/src/test/js/links.test.mjs app/src/test/js/comics.test.mjs
 ```
 
-| Test | What it checks |
+<details>
+<summary><b>Hər test nəyi yoxlayır</b></summary>
+
+| Test | Nəyi yoxlayır |
 |---|---|
-| `AddressTest` | the address bar: a site or a search |
-| `BalloonsTest` | grouping lines into balloons |
-| `ReadingsTest` | merging the two text readers |
-| `ReadingOrderTest` | panels and reading order |
-| `TurnQueueTest` | the reading queue |
-| `TextEraserTest` | removing letters from artwork |
-| `TranslateTest` | languages and splitting text |
-| `EngineTest` | when Hy-MT3 rests, and cancelling it |
-| `GeminiTest` | requests, answers, groups and backup models |
-| `ProgressTest` | the progress line |
-| `PageFailureTest` | why a page did not open |
-| `ComicLanguageTest` | which language a comic is in |
-| `NoteTest` | which message is shown, and the way back from a stopped page |
-| `ReadingTest` | what gets into the reading list |
-| `StringsTest` | that the three menu languages have the same texts |
+| `AddressTest` | ünvan sətri: sayt, yoxsa axtarış |
+| `BalloonsTest` | sətirlərin balonlara yığılması |
+| `ReadingsTest` | iki mətn oxuyucusunun birləşdirilməsi |
+| `ReadingOrderTest` | panellər və oxu sırası |
+| `TurnQueueTest` | oxuma növbəsi |
+| `TextEraserTest` | hərflərin rəsmdən silinməsi |
+| `TranslateTest` | dillər və mətnin bölünməsi |
+| `EngineTest` | Hy-MT3-ün dincəlmə və ləğv qaydaları |
+| `GeminiTest` | sorğu, cavab, qruplar və ehtiyat modellər |
+| `ProgressTest` | tərəqqi xətti |
+| `PageFailureTest` | səhifənin açılmama səbəbi |
+| `ComicLanguageTest` | komiksin dilinin tapılması |
+| `NoteTest` | hansı mesajın göstərilməsi, dayanan səhifədən geri yol |
+| `ReadingTest` | oxuma siyahısına nə düşür |
+| `StringsTest` | üç menyu dilində mətnlərin eyni olması |
 
-The tests send no real Gemini requests. Screens and real websites are checked by hand on a phone.
+</details>
 
-## Trying the engine on a computer
+Testlər real Gemini sorğusu göndərmir. Ekranlar və real saytlar telefonda əllə yoxlanır.
 
-Building the `app/src/main/cpp` folder outside Android gives a program called `engine-check`, which tries Hy-MT3 without a phone:
+## Mühərriki kompüterdə yoxlamaq
+
+`app/src/main/cpp` qovluğu Android-dən kənarda yığılanda `engine-check` proqramını verir. O, Hy-MT3-ü telefonsuz sınamaq üçündür:
 
 ```text
-engine-check <model.gguf> <text file>
+engine-check <model.gguf> <mətn faylı>
 ```
 
-## Releasing
+## Buraxılış
 
-- `versionCode` in `app/build.gradle.kts` has to grow with every APK, or it cannot be installed over the old one.
-- Release signing is not set up yet.
-- Signing keys, `local.properties` and APKs stay out of Git, see `.gitignore`.
+- `app/build.gradle.kts` faylında `versionCode` hər APK-da artmalıdır, yoxsa köhnənin üstünə quraşdırılmır.
+- Release imzası hələ qurulmayıb.
+- İmza açarları, `local.properties` və APK-lar Git-ə əlavə olunmur, `.gitignore` onları kənarda saxlayır.
+
+---
+
+← [Ölçmələr](BENCHMARKS.md) &nbsp;|&nbsp; [Bütün sənədlər](../README.md#sənədlər) &nbsp;|&nbsp; [Yol xəritəsi](ROADMAP.md) →
