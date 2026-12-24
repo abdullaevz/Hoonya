@@ -184,7 +184,7 @@ Təklif: OCR-də PP-OCRv6 + ML Kit birlikdə (edildi); tərcümədə ML Kit dər
 
 **Sürət (0.5.2, Galaxy S25+, ölçülüb):** balon 1.35 s, 10 balonluq səhifə 12.5 s, qızmadan yavaşlama yoxdur (38.3 °C), 5 dəqiqəyə 116 mAh, yaddaş 2.8 GB. Nüvə: 2 = 1.72 s, 4 = 0.95 s, 6 = 0.88 s.
 
-**0.5.3 (sınaqda):** təlimat hər balonda yenidən oxunmur (kompüterdə 1.02 s-dən 0.77 s-yə). Növbəti şəkil cari şəkil tərcümə olunarkən yüklənib oxunur. Ən sürətli 2 nüvə istifadəçinin qərarı ilə işlədilmir. Geri qayıtma nöqtəsi: `add7927` (0.5.2). Telefonda ölçülməyib.
+**0.5.3 (sınaqda):** təlimat hər balonda yenidən oxunmur (kompüterdə 1.02 s-dən 0.77 s-yə). Növbəti şəkil cari şəkil tərcümə olunarkən yüklənib oxunur. Ən sürətli 2 nüvə istifadəçinin qərarı ilə işlədilmir. Geri qayıtma nöqtəsi: `7a9e4ed` (0.5.2). Telefonda ölçülməyib.
 
 **Gemini (0.6.0, telefonda yoxlanmayıb):** üçüncü tərcümə sistemi, yalnız komikslər. Səhifənin balonları oxu sırası ilə bir JSON sorğusunda gedir, əvvəlki səhifənin son 5 balonu kontekst kimi əlavə olunur. Model sırası: `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, sonra ML Kit. Sayt mətnini ML Kit tərcümə edir. Açar: `local.properties` faylında `gemini.api.key` (Git-ə düşmür, amma APK-dan oxuna bilər) və ya Ayarlarda şifrəli. Oxu sırası panelləri ağ aralıqlarla tapır, istiqamət Ayarlarda seçilir. Sonraya: adlar siyahısı, 25-50 balonluq qruplar, modellərin müqayisəsi.
 

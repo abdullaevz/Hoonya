@@ -21,7 +21,7 @@
 
 ## 0.8.1
 
-*23 dekabr 2026 · commit `b288caf`*
+*23 dekabr 2026 · commit `13575cf`*
 
 - App-in görünən adı **Hoonya** oldu.
 - Paket adı `app.honya.browser` olaraq qaldı ki, yeniləmədə ayarlar və yüklənmiş model itməsin.
@@ -62,14 +62,14 @@
 
 ## 0.5.3
 
-*23 dekabr 2026 · commit `486eaaa`*
+*23 dekabr 2026 · commit `a2e2da1`*
 
 - Hy-MT3 göstərişi hər balonda yenidən oxumur: kompüterdə balon 1.02 saniyədən 0.77 saniyəyə düşdü.
 - Bir şəkil tərcümə olunarkən növbətisi yüklənib oxunur.
 
 ## 0.5.2
 
-*23 dekabr 2026 · commit `add7927`*
+*23 dekabr 2026 · commit `7a9e4ed`*
 
 - Yarımçıq kəsilən sürət testi ölçdüyünü və dayanma səbəbini göstərir.
 

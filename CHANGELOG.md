@@ -21,7 +21,7 @@ Newest version first. Versions without a commit were not saved separately, and t
 
 ## 0.8.1
 
-*23 December 2026 · commit `b288caf`*
+*23 December 2026 · commit `13575cf`*
 
 - The app's visible name is now **Hoonya**.
 - The package name is still `app.honya.browser`, so an update keeps the settings and the downloaded model.
@@ -62,14 +62,14 @@ Newest version first. Versions without a commit were not saved separately, and t
 
 ## 0.5.3
 
-*23 December 2026 · commit `486eaaa`*
+*23 December 2026 · commit `a2e2da1`*
 
 - Hy-MT3 no longer rereads its instruction for every balloon: 0.77 instead of 1.02 seconds per balloon on a computer.
 - While one picture is translated, the next one is downloaded and read.
 
 ## 0.5.2
 
-*23 December 2026 · commit `add7927`*
+*23 December 2026 · commit `7a9e4ed`*
 
 - A speed test that is cut short shows what it measured and why it stopped.
 
