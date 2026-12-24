@@ -12,11 +12,11 @@ As of 0.10.3, 24 December 2026.
 
 | Part | Status |
 |---|---|
-| Translating website text | checked by the user, works |
+| Translating website text | checked by the developer, works |
 | Hy-MT3 speed and heat | measured in 0.5.2 on a Galaxy S25+ |
-| Gemini translation | tried by the user in 0.6.0 and 0.7.0 |
-| Pages arriving in order | confirmed by the user in 0.8.0 |
-| Removing text from artwork | checked by the user in 0.8.1, no problems |
+| Gemini translation | tried by the developer in 0.6.0 and 0.7.0 |
+| Pages arriving in order | confirmed by the developer in 0.8.0 |
+| Removing text from artwork | checked by the developer in 0.8.1, no problems |
 | Design, themes and app language of 0.9 | **waiting for feedback** |
 | Reading list and site icons of 0.10 | **waiting for feedback** |
 | Hy-MT3 speedup in 0.5.3 | **not measured** |

@@ -12,11 +12,11 @@ Vəziyyət: 0.10.3, 24 dekabr 2026.
 
 | Hissə | Vəziyyət |
 |---|---|
-| Sayt mətninin tərcüməsi | istifadəçi yoxlayıb, işləyir |
+| Sayt mətninin tərcüməsi | developer yoxlayıb, işləyir |
 | Hy-MT3 sürəti və qızma | 0.5.2-də Galaxy S25+ ilə ölçülüb |
-| Gemini tərcüməsi | istifadəçi 0.6.0 və 0.7.0-ı sınayıb |
-| Səhifələrin sıra ilə gəlməsi | istifadəçi 0.8.0-da təsdiqləyib |
-| Rəsm üstündəki yazının silinməsi | istifadəçi 0.8.1-də yoxlayıb, problem yoxdur |
+| Gemini tərcüməsi | developer 0.6.0 və 0.7.0-ı sınayıb |
+| Səhifələrin sıra ilə gəlməsi | developer 0.8.0-da təsdiqləyib |
+| Rəsm üstündəki yazının silinməsi | developer 0.8.1-də yoxlayıb, problem yoxdur |
 | 0.9-un dizaynı, temaları və tətbiq dili | **rəy gözlənilir** |
 | 0.10-un oxuma siyahısı və sayt ikonları | **rəy gözlənilir** |
 | 0.5.3-dəki Hy-MT3 sürətləndirməsi | **ölçülməyib** |

@@ -32,10 +32,10 @@ Tarix: 2026-12-22
 |---|---|---|
 | İlk tərcümə mühərriki | ML Kit | təsdiqlənib |
 | İkinci mühərrik | Hy-MT2 1.8B, seçim kimi | təsdiqlənib |
-| Ad | Honya | istifadəçi seçib, hüquqi yoxlama qalır (bax: Risklər) |
+| Ad | Honya | developer seçib, hüquqi yoxlama qalır (bax: Risklər) |
 | Büdcə | yalnız pulsuz variantlar | təsdiqlənib |
 | Dil istiqaməti | istifadəçi seçir (5 dil, hər istiqamətdə) | təsdiqlənib |
-| Əsas rejim | daxili brauzer, overlay sonra | istifadəçi brauzerlə davam edir |
+| Əsas rejim | daxili brauzer, overlay sonra | developer brauzerlə davam edir |
 | Brauzer mühərriki | Android WebView, ehtiyat GeckoView | tövsiyə |
 
 ## 4. Texnologiya
@@ -110,7 +110,7 @@ Koddan tələb olunanlar:
 
 Hazırdır: şəkilləri tapma və qabaqcadan emal, balon birləşdirmə, yazını silmə, tərcüməni yerləşdirmə, uzun zolaqlar, iki parça arasında kəsilən balonlar, şaquli yapon yazısı, "Komiksləri tərcümə et" ayarı.
 
-Emulyatorda yoxlanıb: istifadəçinin manqa saytı (fəsil 1 və 100), Pepper&Carrot uzun zolaq və kəsilmiş parçalar, sintetik şaquli yapon səhifəsi. Bir hissə 0.7-1 san.
+Emulyatorda yoxlanıb: developerin manqa saytı (fəsil 1 və 100), Pepper&Carrot uzun zolaq və kəsilmiş parçalar, sintetik şaquli yapon səhifəsi. Bir hissə 0.7-1 san.
 
 Qalır:
 - Rəsm üstündəki (balonsuz) yazı tez-tez səhv oxunur.
@@ -141,7 +141,7 @@ Qalır:
 İstifadəçi ilə razılaşdırılıb: indi edilmir, sonra qayıdılır.
 
 1. **Koreya dili.** Orijinal manhwa və webtoon üçün lazımdır. ML Kit həm OCR-də, həm tərcümədə dəstəkləyir. Hələ əlavə edilməyib.
-2. **Zəif tərcümə (məna, kontekst).** 0.1.1-də linkli cümlələr bütöv tərcümə olunur. Qalan səbəb ML Kit-in özüdür: hər cümləni ayrıca və ingilis dili üzərindən çevirir. Növbəti addım: telefonda zəif çıxan cümlələri toplamaq, sonra həlli seçmək. Hy-MT2 yalnız istifadəçinin açıq təsdiqi ilə.
+2. **Zəif tərcümə (məna, kontekst).** 0.1.1-də linkli cümlələr bütöv tərcümə olunur. Qalan səbəb ML Kit-in özüdür: hər cümləni ayrıca və ingilis dili üzərindən çevirir. Növbəti addım: telefonda zəif çıxan cümlələri toplamaq, sonra həlli seçmək. Hy-MT2 yalnız developerin açıq təsdiqi ilə.
 
 3. **Komiks fontunun stili.** Orijinala oxşar pulsuz fontlar, qalınlıq, əyrilik. İstifadəçi təxirə salıb.
 
@@ -164,17 +164,17 @@ Kompüter CPU-su, 4 axın: Hy-MT2 1.7 san/balon, 1.4 GB RAM; Hy-MT3 2.3 san/balo
 
 Şəkillərdə görünən Honya qüsurları (hələ düzəldilməyib): yapon lövhəsi ingilis yazısı sayılıb pis çəkilir; arayazı çərçivəsinin kənarı bəzən silinir; uzun söz hələ bölünə bilir ("KULLAN IYORSANIZ"); balonun bir sətri bəzən ingiliscə qalır; "IS" bəzən "1S" oxunur.
 
-**0.3.0-da qoşulub:** PP-OCRv6 small. Ayarlarda oxuyucu seçimi: ikisi birlikdə (defolt), yalnız ML Kit, yalnız PP-OCRv6. Birləşdirmə qaydası `Readings.kt`-dadır, 30 səhifədə ölçülüb: Pepper&Carrot 94.2%, Berserk 69/76, istifadəçinin manqası 24/24. Emulyatorda bir səhifə: birlikdə 2.1-4.2 san, PP-OCRv6 1.8-3.9 san, ML Kit 0.9-2.6 san.
+**0.3.0-da qoşulub:** PP-OCRv6 small. Ayarlarda oxuyucu seçimi: ikisi birlikdə (defolt), yalnız ML Kit, yalnız PP-OCRv6. Birləşdirmə qaydası `Readings.kt`-dadır, 30 səhifədə ölçülüb: Pepper&Carrot 94.2%, Berserk 69/76, developerin manqası 24/24. Emulyatorda bir səhifə: birlikdə 2.1-4.2 san, PP-OCRv6 1.8-3.9 san, ML Kit 0.9-2.6 san.
 
-Təklif: OCR-də PP-OCRv6 + ML Kit birlikdə (edildi); tərcümədə ML Kit dərhal, Hy-MT3 seçim kimi fonda. App-ə inteqrasiya yalnız istifadəçinin ayrıca təsdiqi ilə.
+Təklif: OCR-də PP-OCRv6 + ML Kit birlikdə (edildi); tərcümədə ML Kit dərhal, Hy-MT3 seçim kimi fonda. App-ə inteqrasiya yalnız developerin ayrıca təsdiqi ilə.
 
 ### Hy-MT3 inteqrasiyası
 
 **Mərhələ A (0.4.0, təsdiqlənib):** llama.cpp v1.2.0 app-in içində, model Ayarlardan yüklənir (1.35 GB, SHA-256 yoxlanır), 5 dəqiqəlik sürət, temperatur və batareya sınağı. Tərcüməni hələ ML Kit edir. Mühərrik kompüterdə real modellə yoxlanıb. Telefonda və emulyatorda yoxlanmayıb.
 
-**Sıra:** istifadəçi əvvəl öz telefonunda (Galaxy S25+) yoxlayır. Emulyator yalnız onun təsdiqindən sonra.
+**Sıra:** developer əvvəl öz telefonunda (Galaxy S25+) yoxlayır. Emulyator yalnız onun təsdiqindən sonra.
 
-**Mərhələ B (0.5.0, istifadəçi istədi):** Ayarlarda "Çeviri sistemi": ML Kit (defolt) və Hy-MT3. Seçilən sistem həm səhifə mətnini, həm komiksləri tərcümə edir, komikslər növbədə öndədir. Hy-MT3 dil paketi istəmir. Batareya 45 °C olanda, Android ciddi qızma bildirəndə və ya şarjsız batareya 15%-ə düşəndə dincəlir, yerinə ML Kit işləyir və brauzerdə bu yazılır. App fona keçəndə model yaddaşdan çıxır. Telefonda yoxlanmayıb.
+**Mərhələ B (0.5.0, developer istədi):** Ayarlarda "Çeviri sistemi": ML Kit (defolt) və Hy-MT3. Seçilən sistem həm səhifə mətnini, həm komiksləri tərcümə edir, komikslər növbədə öndədir. Hy-MT3 dil paketi istəmir. Batareya 45 °C olanda, Android ciddi qızma bildirəndə və ya şarjsız batareya 15%-ə düşəndə dincəlir, yerinə ML Kit işləyir və brauzerdə bu yazılır. App fona keçəndə model yaddaşdan çıxır. Telefonda yoxlanmayıb.
 
 **Tərcümə xətti (0.5.0):** brauzerin altında, soldan sağa dolur. Səhifə öz mətnlərini və şəkil hissələrini sayır (bir şəkil hissəsi 20 mətn qədər), şəkil daxilində balon-balon irəliləyir. Modeldən asılı deyil. Komiks şəkilləri artıq sürüşdürmədən, yaxından uzağa, bütün səhifə boyu tərcümə olunur. Mətn yalnız ekrana yaxınlaşanda tərcümə olunur və onda sayılır. Saytın hələ yükləmədiyi şəkillər sayılmır.
 
@@ -184,7 +184,7 @@ Təklif: OCR-də PP-OCRv6 + ML Kit birlikdə (edildi); tərcümədə ML Kit dər
 
 **Sürət (0.5.2, Galaxy S25+, ölçülüb):** balon 1.35 s, 10 balonluq səhifə 12.5 s, qızmadan yavaşlama yoxdur (38.3 °C), 5 dəqiqəyə 116 mAh, yaddaş 2.8 GB. Nüvə: 2 = 1.72 s, 4 = 0.95 s, 6 = 0.88 s.
 
-**0.5.3 (sınaqda):** təlimat hər balonda yenidən oxunmur (kompüterdə 1.02 s-dən 0.77 s-yə). Növbəti şəkil cari şəkil tərcümə olunarkən yüklənib oxunur. Ən sürətli 2 nüvə istifadəçinin qərarı ilə işlədilmir. Geri qayıtma nöqtəsi: `7a9e4ed` (0.5.2). Telefonda ölçülməyib.
+**0.5.3 (sınaqda):** təlimat hər balonda yenidən oxunmur (kompüterdə 1.02 s-dən 0.77 s-yə). Növbəti şəkil cari şəkil tərcümə olunarkən yüklənib oxunur. Ən sürətli 2 nüvə developerin qərarı ilə işlədilmir. Geri qayıtma nöqtəsi: `7a9e4ed` (0.5.2). Telefonda ölçülməyib.
 
 **Gemini (0.6.0, telefonda yoxlanmayıb):** üçüncü tərcümə sistemi, yalnız komikslər. Səhifənin balonları oxu sırası ilə bir JSON sorğusunda gedir, əvvəlki səhifənin son 5 balonu kontekst kimi əlavə olunur. Model sırası: `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, sonra ML Kit. Sayt mətnini ML Kit tərcümə edir. Açar: `local.properties` faylında `gemini.api.key` (Git-ə düşmür, amma APK-dan oxuna bilər) və ya Ayarlarda şifrəli. Oxu sırası panelləri ağ aralıqlarla tapır, istiqamət Ayarlarda seçilir. Sonraya: adlar siyahısı, 25-50 balonluq qruplar, modellərin müqayisəsi.
 
@@ -208,7 +208,14 @@ Təklif: OCR-də PP-OCRv6 + ML Kit birlikdə (edildi); tərcümədə ML Kit dər
 
 **0.8.2 (telefonda yoxlanmayıb):** açılmayan səhifə üçün app-in öz mesajı (`PageFailure`). Dəqiqəlik və günlük Gemini limiti ayrı bildirilir.
 
-**Sonraya saxlanıldı, Gemini-yə göndərmə üsulu:** istifadəçinin fikri bölümün mətnini sıra ilə bir sorğuda göndərməkdir (az sorğu, bütöv kontekst). Zəif yeri: 20 səhifənin hamısı oxunana qədər ilk balon təxminən 21 s gözləyər. Təklif olunan orta yol: 1-ci səhifə tək, sonra böyüyən qruplar (3, sonra 5-6 səhifə), hər sorğuya son 5 balon əvəzinə bölümün indiyə qədərki bütün mətni və tərcüməsi. Əvvəl kompüterdə indiki üsulla müqayisə edilməlidir: ilk balon, 10 səhifə, sorğu sayı, adların sabitliyi, uzun kontekstin sürətə təsiri. Kontekst üçün ideya: ən çox son 100 balon, Gemini səhifəni rədd etsə, kontekstsiz təkrar. İstifadəçi hələlik saxlayıb, göndərmə üsulu dəyişmir.
+**Sonraya saxlanıldı, Gemini-yə göndərmə üsulu:** developerin fikri bölümün mətnini sıra ilə bir sorğuda göndərməkdir (az sorğu, bütöv kontekst). Zəif yeri: 20 səhifənin hamısı oxunana qədər ilk balon təxminən 21 s gözləyər. Təklif olunan orta yol: 1-ci səhifə tək, sonra böyüyən qruplar (3, sonra 5-6 səhifə), hər sorğuya son 5 balon əvəzinə bölümün indiyə qədərki bütün mətni və tərcüməsi. Əvvəl kompüterdə indiki üsulla müqayisə edilməlidir: ilk balon, 10 səhifə, sorğu sayı, adların sabitliyi, uzun kontekstin sürətə təsiri. Kontekst üçün ideya: ən çox son 100 balon, Gemini səhifəni rədd etsə, kontekstsiz təkrar. Developer hələlik saxlayıb, göndərmə üsulu dəyişmir.
+
+**Tərcümə sisteminin zəif yerləri (24 dekabr 2026, developer gələcəkdə qayıdacaq, təsdiqsiz başlama):**
+
+1. **Kontekst qısadır:** Gemini-yə əvvəlki səhifədən cəmi 5 balon gedir. Ad və üslub bölüm boyu dəyişə bilər. Mümkün yol yuxarıdakı qeyddədir.
+2. **Oxuma növbəlidir:** şəkillər bir-bir oxunur (`TurnQueue`), Gemini nə qədər tez olsa da, bunu gözləyir.
+3. **Yaddaş müvəqqətidir:** tərcümələr yalnız RAM-dadır (`ComicTranslator.done`, 60 hissə). App bağlananda itir, bölüm yenidən göndərilir.
+4. **Telefonda Gemini sürəti ölçülməyib:** 10 səhifə üçün 13.6-14.4 s kompüterdəndir, oxuma şərti 1 s/səhifə götürülüb.
 
 **Müzakirədə:** manqa modu, balonların oxu sırası və əvvəlki balonların kontekst kimi verilməsi, əvvəl ML Kit sonra Hy-MT3.
 
