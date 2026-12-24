@@ -2,7 +2,7 @@
 
 [English](ROADMAP.md) · **Azərbaycanca**
 
-Vəziyyət: 0.8.3, 24 dekabr 2026.
+Vəziyyət: 0.10.1, 24 dekabr 2026.
 
 ## Telefonda nə yoxlanıb
 
@@ -12,14 +12,16 @@ Vəziyyət: 0.8.3, 24 dekabr 2026.
 | Hy-MT3 sürəti və qızma | 0.5.2-də Galaxy S25+ ilə ölçülüb |
 | Gemini tərcüməsi | istifadəçi 0.6.0 və 0.7.0-ı sınayıb |
 | Səhifələrin sıra ilə gəlməsi | istifadəçi 0.8.0-da təsdiqləyib |
-| Rəsm üstündəki yazının silinməsi | **rəy gözlənilir** |
+| Rəsm üstündəki yazının silinməsi | istifadəçi 0.8.1-də yoxlayıb, problem yoxdur |
+| 0.9-un dizaynı, temaları və tətbiq dili | **rəy gözlənilir** |
+| 0.10-un oxuma siyahısı və sayt ikonları | **rəy gözlənilir** |
 | 0.5.3-dəki Hy-MT3 sürətləndirməsi | **ölçülməyib** |
-| Gemini rejimində oxuma vaxtı | **ölçülməyib**, Ayarlardakı "Son sayfa" sətri göstərir |
+| Gemini rejimində oxuma vaxtı | **ölçülməyib**, Ayarlardakı "Son səhifə" sətri göstərir |
 
 ## Məlum problemlər
 
 **Tərcümə**
-- Adlar bölüm boyu dəyişə bilir: eyni personaj bir yerdə "Carrot", başqa yerdə "Havuç" olur.
+- Həm də adi söz olan ad bölüm boyu dəyişə bilər: sınaqda eyni personaj bir yerdə "Carrot", başqa yerdə "Havuç" oldu.
 - Gemini bəzən yazı səhvi edir, server yüklü olanda ləngiyir.
 - Tək sözlü paltar yazısı bəzən yenə tərcümə olunur. ML Kit və Hy-MT3 səs effektlərini Gemini kimi ayıra bilmir.
 
@@ -27,11 +29,12 @@ Vəziyyət: 0.8.3, 24 dekabr 2026.
 - Sıx naxış, saç və üz üzərində yazının xırda izi qala bilər.
 - Uzun söz bəzən iki sətrə bölünür.
 - Əyri kəsilmiş və ya üst-üstə düşən panellərdə oxu sırası səhv ola bilər.
-- Soldan sağa oxunan komiksi avtomatik rejim manqa saya bilər. Ayarlardakı "Okuma yönü" ilə dəyişdirilir.
+- Soldan sağa oxunan komiksi avtomatik rejim manqa saya bilər. Ayarlardakı "Oxuma istiqaməti" ilə dəyişdirilir.
 
 **Saytlar**
 - Şəkli `canvas` və ya CSS fonu ilə göstərən saytlarda komiks tapılmır.
 - Bölümün əvvəlindəki elan və böyük bannerlər səhifə sayılır və sorğu tutur.
+- Hər komiks səhifəsini ayrı ünvanda açan saytlar oxuma siyahısına düşmür.
 - WebView-da Google ilə giriş işləmir.
 - Fayl yükləmək olmur, səhifəni başqa brauzerdə açmaq lazımdır.
 
@@ -39,17 +42,19 @@ Vəziyyət: 0.8.3, 24 dekabr 2026.
 
 Sıra tövsiyədir, heç biri hələ təsdiqlənməyib.
 
-1. **Adlar siyahısı.** Bölümdəki adları yadda saxlayıb hər sorğuya əlavə etmək.
-2. **Daimi tərcümə yaddaşı.** Bölüm təkrar açılanda dərhal görünsün, Gemini sorğusu getməsin.
+1. **Daimi tərcümə yaddaşı.** Bölüm təkrar açılanda dərhal görünsün, Gemini sorğusu getməsin.
+2. **Oxuma siyahısının davamı.** Qaldığı şəkildən davam etmək, manqanın bölümlərini birləşdirmək, sevimlilər.
 3. **Manqa modu.** Yalnız şəkilləri tərcümə etmək, brauzerdən bir toxunuşla.
 4. **Əvvəl ML Kit, sonra güclü sistem.** Balon dərhal görünür, sonra yaxşılaşır. Mətn oxucunun gözü qarşısında dəyişir, ona görə qərar lazımdır.
 5. **Elan və bannerləri növbənin sonuna keçirmək.**
+6. **Gemini üçün daha çox kontekst.** Bölümün əvvəlki mətnini də göndərmək, əvvəlcə sürətə təsirini ölçmək şərti ilə.
+7. **Adlar siyahısı,** real komikslərdə adların dəyişdiyi müşahidə olunsa.
 
 ## Sonraya saxlanılanlar
 
 - Koreya dili.
 - Orijinala oxşar komiks şriftləri.
-- Tablar, əlfəcinlər, tarixçə, tam ekran video.
+- Tablar, tam ekran video.
 - Az yaddaşlı telefonlar üçün Hy-MT3 qənaəti.
 - Başqa app-lərin üstündə işləyən rejim.
 

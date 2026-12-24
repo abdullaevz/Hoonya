@@ -1,6 +1,21 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
-        android:pathData="M54,30 C38.5,30 28,39 28,51.5 C28,59 32,65 38.5,68.7 L35,80 L48.5,72.6 C50.3,72.9 52.1,73 54,73 C69.5,73 80,64 80,51.5 C80,39 69.5,30 54,30 Z M62,40 h5 v23 h-5 Z M51.5,40 h5 v17 h-5 Z M41,40 h5 v21 h-5 Z" />
+    <!-- An open book between two speech balloons. The left balloon is lighter than in the logo, to stand out in small sizes. -->
+    <group android:scaleX="0.035" android:scaleY="0.035" android:translateX="29.71" android:translateY="31.32">
+        <path android:fillColor="#7A50BE"
+            android:pathData="M175,205 H600 L694,300 V931 H430 L265,1085 Q228,1110 228,1070 V931 H175 A110,110 0 0,1 65,821 V315 A110,110 0 0,1 175,205 Z" />
+        <path android:fillColor="#57349A"
+            android:pathData="M234,205 H600 L694,300 V931 C620,850 480,795 320,795 A86,86 0 0,1 234,709 Z" />
+        <path android:fillColor="#FF5F49"
+            android:pathData="M694,341 H1195 A128,128 0 0,1 1323,469 V964 A128,128 0 0,1 1195,1092 H1160 V1225 Q1155,1265 1115,1240 L965,1092 H765 A71,71 0 0,1 694,1021 Z" />
+        <path android:fillColor="#DB4C3E"
+            android:pathData="M694,341 H996 V845 C996,960 880,950 770,1015 Q735,1035 715,1062 Q694,1045 694,1021 Z" />
+        <path android:fillColor="#502B8A"
+            android:pathData="M694,250 C740,170 820,130 885,118 Q932,115 932,165 V850 L694,935 Z" />
+        <path android:fillColor="#04E0FA"
+            android:pathData="M694,930 C730,860 800,830 870,804 C910,795 932,820 932,848 C932,880 905,900 870,912 C800,945 720,965 694,1022 Z" />
+        <path android:fillColor="#B193DD"
+            android:pathData="M304,88 Q306,45 350,47 C500,65 650,130 694,250 V931 C640,790 480,725 345,724 Q306,720 304,684 Z" />
+    </group>
 </vector>

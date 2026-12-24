@@ -31,6 +31,8 @@ data class Settings(
     val geminiModel: GeminiModel = GeminiModel.Standard,
     val wifiOnly: Boolean = true,
     val searchEngine: SearchEngine = SearchEngine.Google,
+    val theme: ThemeChoice = ThemeChoice.System,
+    val keepHistory: Boolean = true,
 )
 
 class SettingsStore(context: Context) {
@@ -51,6 +53,8 @@ class SettingsStore(context: Context) {
             geminiModel = GeminiModel.entries.firstOrNull { it.name == saved[GEMINI_MODEL] } ?: default.geminiModel,
             wifiOnly = saved[WIFI_ONLY] ?: default.wifiOnly,
             searchEngine = SearchEngine.entries.firstOrNull { it.name == saved[SEARCH] } ?: default.searchEngine,
+            theme = ThemeChoice.entries.firstOrNull { it.name == saved[THEME] } ?: default.theme,
+            keepHistory = saved[HISTORY] ?: default.keepHistory,
         )
     }
 
@@ -66,6 +70,8 @@ class SettingsStore(context: Context) {
             it[GEMINI_MODEL] = settings.geminiModel.name
             it[WIFI_ONLY] = settings.wifiOnly
             it[SEARCH] = settings.searchEngine.name
+            it[THEME] = settings.theme.name
+            it[HISTORY] = settings.keepHistory
         }
     }
 
@@ -80,5 +86,7 @@ class SettingsStore(context: Context) {
         val GEMINI_MODEL = stringPreferencesKey("gemini_model")
         val WIFI_ONLY = booleanPreferencesKey("wifi_only")
         val SEARCH = stringPreferencesKey("search_engine")
+        val THEME = stringPreferencesKey("theme")
+        val HISTORY = booleanPreferencesKey("keep_history")
     }
 }

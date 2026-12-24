@@ -32,8 +32,9 @@ Kotlin kodu `app/src/main/java/app/honya/browser/` altındadır.
 | `translate/` | ortaq interfeyslər, dillər, ML Kit | `TextTranslator`, `SceneTranslator`, `PageTranslator` |
 | `engine/` | Hy-MT3: model, növbə, sürət testi | `HyTranslator`, `HyEngine`, `ModelStore` |
 | `gemini/` | Gemini: sorğu, növbə, limit, açar | `GeminiTranslator`, `GeminiPrompt`, `GeminiKey` |
-| `data/` | saxlanan ayarlar | `SettingsStore` |
-| `ui/` | Compose ekranları | `SettingsScreen`, `BrowserScreen` |
+| `history/` | oxunan komikslər, yalnız telefonda | `ReadingTracker`, `ReadingHistory`, `SiteIcons` |
+| `data/` | saxlanan ayarlar, tema və tətbiq dili | `SettingsStore`, `AppLocale` |
+| `ui/` | Compose ekranları, rənglər və ortaq hissələr | `BrowserScreen`, `SettingsScreen`, `Theme`, `Parts` |
 
 Digər hissələr:
 
@@ -86,9 +87,18 @@ Hündürlüyü eninin 2 mislindən çox olan şəkil hissələrə bölünür. H�
 - **Rəsm üstündəki yazı:** `TextEraser` hərfləri və konturunu ayırır, `Inpainter` boşluğu ətrafdakı parçalarla doldurur. Bu iş tərcümə gözlənilərkən arxa fonda gedir.
 - Tərcümə yerinə sığan ölçüdə yazılır və şəffaf PNG yamağı kimi səhifəyə göndərilir. Orijinal şəkil dəyişmir, ona görə orijinala qayıtmaq dərhal olur.
 
+## Oxuma siyahısı
+
+`ReadingTracker` komiks şəkillərinin sorğularını yalnız izləyir, onları dəyişmir. Səhifə 5 saniyə açıq qalıbsa və bunlardan biri varsa, siyahıya düşür:
+
+- dik və ya bir-birinə bitişik azı 3 fərqli şəkil;
+- cəmi uzunluğu enindən azı 6 dəfə çox olan şəkillər, məsələn, bir webtoon zolağı.
+
+Komiks tərcüməsi sönülü olanda şəkil sorğusu getmir, ona görə heç nə yazılmır. `ReadingHistory` 100 səhifə saxlayır, `SiteIcons` isə saytın özünün verdiyi ikonu.
+
 ## Yaddaş
 
-Hamısı RAM-dadır və app bağlananda silinir.
+Tərcümələr və şəkillər RAM-dadır, app bağlananda silinir. Yalnız ayarlar, oxuma siyahısı və sayt ikonları saxlanır.
 
 | Nə | Hədd |
 |---|---|

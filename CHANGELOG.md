@@ -4,6 +4,46 @@
 
 Newest version first. Versions without a commit were not saved separately, and their changes are part of the next commit.
 
+## 0.10.1
+
+*24 December 2026*
+
+- The reading list shows the icon of each site. It comes from the site itself while the page is open, and stays on the phone.
+
+## 0.10.0
+
+*24 December 2026 · committed together with 0.10.1*
+
+- The start page shows the last comic page on a large card and up to 8 earlier ones below. The links to Wikipedia are gone.
+- A page gets into the list when it holds a comic and stays open for 5 seconds. A comic has at least 3 different upright or joined pictures, or one strip at least 6 times as long as wide.
+- Entries can be removed one by one and brought back. The list keeps 100 pages and never leaves the phone.
+- New setting: keep reading history. Clearing the browsing data clears the list too.
+
+## 0.9.1
+
+*24 December 2026 · committed together with 0.10.1*
+
+- New logo as the app icon, also for icons in the colors of the phone. The left balloon is a little lighter than in the original, to stand out in small sizes.
+- The light and dark themes use the purple and coral of the logo instead of green.
+
+## 0.9.0
+
+*24 December 2026 · committed together with 0.10.1*
+
+**New design**
+- Material Expressive look with large round shapes, grouped cards, connected buttons and a wavy progress line.
+- The tab bar is gone. The app opens on the start page, and a floating bar leads to the settings. It hides while scrolling down.
+- The language pair of the page moved to the menu.
+- Removing a language pack asks first.
+
+**Settings**
+- Theme: system, light or dark. Web pages keep their own colors.
+- App language: Azerbaijani, Turkish or English. At first the phone's language decides. The open page stays when it changes.
+
+**Inside**
+- Material 3 1.5.0, because 1.4.0 keeps the Expressive elements to itself.
+- The text readers load with the first page instead of with the browser tab.
+
 ## 0.8.3
 
 *24 December 2026*

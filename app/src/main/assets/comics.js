@@ -213,7 +213,7 @@ const createComics = (post, isGoingDown, onProgress) => {
   };
 
   const describe = ({ page, part }) => ({
-    url: page.src, top: part.top, bottom: part.bottom,
+    url: page.src, top: part.top, bottom: part.bottom, ratio: page.img.naturalHeight / page.img.naturalWidth,
     above: part.top === 0 ? touching(page, 'above') : null,
     below: part.bottom === 1 ? touching(page, 'below') || loadingBelow(page) : null,
   });

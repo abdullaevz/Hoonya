@@ -4,6 +4,46 @@
 
 Ən yeni versiya yuxarıdadır. Commit göstərilməyən versiyalar ayrıca saxlanmayıb, dəyişiklikləri növbəti commit-in içindədir.
 
+## 0.10.1
+
+*24 dekabr 2026*
+
+- Oxuma siyahısında hər saytın öz ikonu görünür. İkon səhifə açıq olanda saytın özündən gəlir və telefonda saxlanır.
+
+## 0.10.0
+
+*24 dekabr 2026 · 0.10.1 ilə birlikdə commit olunub*
+
+- Başlanğıc səhifəsində son komiks səhifəsi iri kartda, ondan əvvəlkilər (ən çox 8) aşağıda görünür. Wikipedia linkləri silindi.
+- Səhifə komiksdirsə və 5 saniyə açıq qalıbsa, siyahıya düşür. Komiks sayılması üçün azı 3 fərqli dik və ya bir-birinə bitişik şəkil, ya da uzunluğu enindən azı 6 dəfə çox olan zolaq lazımdır.
+- Hər sətir ayrıca silinir və geri qaytarılır. Ən çox 100 səhifə saxlanır, siyahı telefondan çıxmır.
+- Yeni ayar: oxuma tarixçəsini saxla. Brauzer məlumatlarını təmizləmək siyahını da silir.
+
+## 0.9.1
+
+*24 dekabr 2026 · 0.10.1 ilə birlikdə commit olunub*
+
+- Yeni logo app ikonu oldu, telefonun rənginə uyğunlaşan ikon üçün də var. Kiçik ölçüdə seçilsin deyə soldakı balon orijinaldan bir az açıqdır.
+- Ağ və qara tema yaşıl əvəzinə logonun bənövşəyi və mərcan rənglərindədir.
+
+## 0.9.0
+
+*24 dekabr 2026 · 0.10.1 ilə birlikdə commit olunub*
+
+**Yeni dizayn**
+- Material Expressive: iri dairəvi formalar, qruplaşmış kartlar, bitişik düymələr, dalğalı tərəqqi xətti.
+- Alt panel yoxdur. App başlanğıc səhifəsi ilə açılır, Ayarlara üzən paneldən keçilir. Panel aşağı sürüşdürəndə gizlənir.
+- Səhifənin dil cütü menyuya keçdi.
+- Dil paketi silinməzdən əvvəl təsdiq soruşulur.
+
+**Ayarlar**
+- Tema: sistem, ağ, qara. Veb səhifələrin öz rəngi dəyişmir.
+- Tətbiqin dili: azərbaycanca, türkcə, ingiliscə. Əvvəlcə telefonun dili götürülür. Dil dəyişəndə açıq səhifə qalır.
+
+**Daxildə**
+- Material 3 1.5.0, çünki 1.4.0-da Expressive elementləri açıq deyil.
+- Mətn oxuyucuları brauzer bölməsi ilə yox, ilk səhifə ilə yüklənir.
+
 ## 0.8.3
 
 *24 dekabr 2026*

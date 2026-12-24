@@ -1,5 +1,5 @@
 <resources>
-    <color name="window">#F6F8F9</color>
+    <color name="window">#F0ECF6</color>
     <style name="Theme.Honya" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window</item>
     </style>

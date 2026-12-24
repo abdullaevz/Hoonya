@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- The same shapes for icons in the colors of the phone. Only the opacity tells them apart. -->
+    <group android:scaleX="0.035" android:scaleY="0.035" android:translateX="29.71" android:translateY="31.32">
+        <path android:fillColor="#FFFFFF" android:fillAlpha="0.45"
+            android:pathData="M175,205 H304 V684 Q306,720 345,724 C480,725 640,790 694,931 H430 L265,1085 Q228,1110 228,1070 V931 H175 A110,110 0 0,1 65,821 V315 A110,110 0 0,1 175,205 Z" />
+        <path android:fillColor="#FFFFFF" android:fillAlpha="0.45"
+            android:pathData="M932,341 H1195 A128,128 0 0,1 1323,469 V964 A128,128 0 0,1 1195,1092 H1160 V1225 Q1155,1265 1115,1240 L965,1092 H765 A71,71 0 0,1 694,1021 C720,965 800,945 870,912 C905,900 932,880 932,848 Z" />
+        <path android:fillColor="#FFFFFF" android:fillAlpha="0.7"
+            android:pathData="M694,250 C740,170 820,130 885,118 Q932,115 932,165 V848 C932,880 905,900 870,912 C800,945 720,965 694,1022 Z" />
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M304,88 Q306,45 350,47 C500,65 650,130 694,250 V931 C640,790 480,725 345,724 Q306,720 304,684 Z" />
+    </group>
+</vector>

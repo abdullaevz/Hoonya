@@ -1,10 +1,14 @@
+<p align="center">
+  <img src="docs/images/logo.svg" width="128" alt="Hoonya loqosu: iki danışıq balonunun arasında açıq kitab">
+</p>
+
 # Hoonya
 
 [English](README.md) · **Azərbaycanca**
 
 Saytları və komiksləri oxuduğun yerdə tərcümə edən Android brauzeri. Manqa, manhwa, manhua və webtoon səhifələrində orijinal yazı silinir, tərcümə balonun içinə yazılır.
 
-**Versiya:** 0.8.3 (sınaq mərhələsi) · **Android:** 8.0 və yuxarı · **Qiymət:** pulsuz
+**Versiya:** 0.10.1 (sınaq mərhələsi) · **Android:** 8.0 və yuxarı · **Qiymət:** pulsuz
 
 ![Orijinal səhifə, ML Kit və Hy-MT3 tərcüməsi yan-yana](muqayise/2_black_jack_dialoq.jpg)
 
@@ -15,9 +19,10 @@ Saytları və komiksləri oxuduğun yerdə tərcümə edən Android brauzeri. Ma
 - **Sayt mətni** sürüşdürdükcə tərcümə olunur, səhifənin dizaynı və linklər yerində qalır.
 - **Komikslər** şəkildən oxunur, yazı silinir və tərcümə ilə əvəzlənir.
 - **Oxu sırası** nəzərə alınır: panel-panel, manqada sağdan sola, uzun zolaqlarda soldan sağa.
-- **İnterfeys** telefonun dilinə görə türkcə və ya ingiliscədir.
+- **İnterfeys** azərbaycanca, türkcə və ingiliscədir, ağ və qara teması var. İkisi də Ayarlarda dəyişir.
 - **Beş tərcümə dili:** türk, ingilis, ispan, yapon, çin. İstənilən istiqamətdə, mənbə dili avtomatik də tanınır.
-- **Tərəqqi xətti** brauzerin altında səhifənin nə qədərinin hazır olduğunu göstərir.
+- **Tərəqqi xətti** ünvan sətrinin altında səhifənin nə qədərinin hazır olduğunu göstərir.
+- **Oxumağa davam et:** başlanğıc səhifəsində son oxunan komikslər görünür. Bunu söndürmək olur.
 
 ## Tərcümə sistemləri
 
@@ -40,10 +45,10 @@ Hazır APK hələ dərc olunmayıb, app-i özün yığmalısan.
 
 1. Repo-nu yüklə və qovluğu Android Studio-da aç.
 2. Telefonu USB ilə qoş və **Run** düyməsinə bas.
-3. App-də **Ayarlar** bölməsindən dilləri seç, dil paketini yüklə.
-4. **Brauzer** bölməsində istədiyin səhifəni aç.
+3. Aşağıdakı üzən paneldə ayarlar ikonuna toxun, dilləri seç, dil paketini yüklə.
+4. Geri qayıt və saytın ünvanını yaz.
 
-Gemini üçün [Google AI Studio](https://aistudio.google.com)-da pulsuz açar yarat və Ayarlarda **Gemini API anahtarı** sətrinə yaz.
+Gemini üçün [Google AI Studio](https://aistudio.google.com)-da pulsuz açar yarat və Ayarlarda **Gemini API açarı** sətrinə yaz.
 
 Tələblər, komanda sətri ilə yığma və testlər: [Qurma bələdçisi](docs/BUILDING.az.md).
 
@@ -52,6 +57,7 @@ Tələblər, komanda sətri ilə yığma və testlər: [Qurma bələdçisi](docs
 - Hesab, reklam və Hoonya-ya məxsus server yoxdur.
 - ML Kit və Hy-MT3 mətni telefonun özündə tərcümə edir.
 - **Gemini seçiləndə komiksin mətni Google-a göndərilir.** Şəkil göndərilmir. Pulsuz istifadədə məlumatın necə işlənməsi Google-un şərtlərindən asılıdır.
+- Oxunan komikslərin siyahısı və saytların ikonları yalnız telefonda qalır. **Brauzer məlumatlarını təmizlə** onu silir.
 - Ayarlarda yazılan API açarı telefonda şifrəli saxlanır.
 - Komiks şəkillərini app saytdan ikinci dəfə yükləyir, çünki səhifə skripti başqa domendəki şəklin piksellərini oxuya bilmir.
 

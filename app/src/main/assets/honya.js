@@ -57,10 +57,10 @@
     const pictures = comics.count();
     done += pictures.done * PICTURE_WEIGHT;
     total += pictures.total * PICTURE_WEIGHT;
-    const now = `${done}/${total}`;
+    const now = `${done}/${total}/${pictures.total}`;
     if (now === lastProgress) return;
     lastProgress = now;
-    post({ k: 'prog', done, total });
+    post({ k: 'prog', done, total, pics: pictures.total });
   };
   const progressChanged = () => { if (!progressTimer) progressTimer = setTimeout(countProgress, 200); };
 

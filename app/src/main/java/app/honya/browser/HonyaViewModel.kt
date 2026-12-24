@@ -17,6 +17,7 @@ import app.honya.browser.engine.SpeedTest
 import app.honya.browser.gemini.GeminiKey
 import app.honya.browser.gemini.GeminiTranslator
 import app.honya.browser.gemini.KeyCheck
+import app.honya.browser.history.ReadingHistory
 import app.honya.browser.translate.Language
 import app.honya.browser.translate.LanguageDetector
 import app.honya.browser.translate.LanguagePacks
@@ -60,7 +61,10 @@ class HonyaViewModel(app: Application) : AndroidViewModel(app) {
     private val detector = LanguageDetector()
     private val pictures = PictureStore { WebSettings.getDefaultUserAgent(app) }
     private val comics = ComicTranslator(pictures, PictureReader(app.assets), translator, detector, translators::pickForScenes)
-    val bridge = PageBridge(viewModelScope, translator, detector, comics, pictures)
+
+    // Nothing is written before the settings are read, because the reader may have switched it off.
+    val history = ReadingHistory(app, viewModelScope) { _settings.value?.keepHistory == true }
+    val bridge = PageBridge(viewModelScope, translator, detector, comics, pictures, history.watcher)
 
     val speedTest = SpeedTest(app, viewModelScope, hy)
 

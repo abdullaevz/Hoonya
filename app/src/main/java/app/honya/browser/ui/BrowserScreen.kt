@@ -1,41 +1,73 @@
 package app.honya.browser.ui
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.text.format.DateUtils
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,25 +75,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
@@ -69,6 +104,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
@@ -83,19 +119,17 @@ import app.honya.browser.browser.resolveAddress
 import app.honya.browser.data.Settings
 import app.honya.browser.engine.Rest
 import app.honya.browser.gemini.GeminiProblem
-import app.honya.browser.translate.TranslatorChoice
+import app.honya.browser.history.Reading
 import app.honya.browser.translate.Language
 import app.honya.browser.translate.PackState
+import app.honya.browser.translate.TranslatorChoice
+import java.util.Locale
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
-private val PagesToTry = listOf(
-    Language.Japanese to "https://ja.wikipedia.org/wiki/漫画",
-    Language.Chinese to "https://zh.wikipedia.org/wiki/漫画",
-    Language.Spanish to "https://www.bbc.com/mundo",
-    Language.English to "https://en.wikipedia.org/wiki/Manga",
-    Language.Turkish to "https://tr.wikipedia.org/wiki/Manga",
-)
+private const val MOST_ROWS = 8
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BrowserScreen(
     browser: BrowserController,
@@ -106,24 +140,92 @@ fun BrowserScreen(
     packs: Map<Language, PackState>,
     onChange: ((Settings) -> Settings) -> Unit,
     onDownload: (Language) -> Unit,
-    onLeave: () -> Unit,
+    onSettings: () -> Unit,
+    history: List<Reading>?,
+    icons: Map<String, Bitmap>,
+    onRemove: (Reading) -> Unit,
+    onRestore: (Reading) -> Unit,
 ) {
     val status by bridge.status.collectAsStateWithLifecycle()
     val progress by bridge.progress.collectAsStateWithLifecycle()
     val rest by resting.collectAsStateWithLifecycle()
     val problem by geminiProblem.collectAsStateWithLifecycle()
-    BackHandler { if (!browser.goBack()) onLeave() }
+    val messages = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val removed = stringResource(R.string.history_removed)
+    val undo = stringResource(R.string.undo)
+    // On the start page the phone's own back gesture leaves the app.
+    BackHandler(browser.showsPage) { browser.goBack() }
 
-    Column(Modifier.fillMaxSize()) {
-        TopBar(browser, status, settings, onChange)
-        if (browser.showsPage) {
-            Notice(browser.canTranslate, status, rest, problem.takeIf { settings.translator == TranslatorChoice.Gemini }, packs, onDownload)
-            val failure = browser.failure
-            if (failure == null) Page(browser, Modifier.weight(1f)) else FailedPage(failure, browser, Modifier.weight(1f))
-            TranslationLine(progress.takeIf { status is PageStatus.Translating })
-        } else {
-            StartPage(settings.direction.target, onOpen = browser::open)
+    Box(Modifier.fillMaxSize().navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(browser, status, settings, onSettings)
+            if (browser.showsPage) {
+                ProgressLine(progress.takeIf { status is PageStatus.Translating }, browser.progress)
+                Notice(browser.canTranslate, status, rest, problem.takeIf { settings.translator == TranslatorChoice.Gemini }, packs, onDownload)
+                val failure = browser.failure
+                if (failure == null) Page(browser, Modifier.weight(1f)) else FailedPage(failure, browser, Modifier.weight(1f))
+            } else {
+                // Until the list is read, an empty one must not be claimed.
+                if (history != null) StartPage(history, icons, onOpen = browser::open) { reading ->
+                    onRemove(reading)
+                    scope.launch {
+                        messages.currentSnackbarData?.dismiss()
+                        if (messages.showSnackbar(removed, undo, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) onRestore(reading)
+                    }
+                }
+            }
         }
+        AnimatedVisibility(
+            visible = !WindowInsets.isImeVisible && !(browser.showsPage && browser.failure == null && browser.isReadingOn),
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it * 2 } + fadeIn(),
+            exit = slideOutVertically { it * 2 } + fadeOut(),
+        ) { Toolbar(browser.showsPage, settings, onChange, onSettings) }
+        // Above the floating bar.
+        if (!browser.showsPage) SnackbarHost(messages, Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp)) { Snackbar(it, shape = RoundedCornerShape(20.dp)) }
+    }
+}
+
+/** Floats over the page: the original or the translation, and the way to the settings. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun Toolbar(showsPage: Boolean, settings: Settings, onChange: ((Settings) -> Settings) -> Unit, onSettings: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    HorizontalFloatingToolbar(
+        expanded = true,
+        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 16.dp).height(64.dp),
+        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+            toolbarContainerColor = colors.primaryContainer,
+            toolbarContentColor = colors.onPrimaryContainer,
+        ),
+        expandedShadowElevation = 4.dp,
+    ) {
+        if (showsPage) {
+            Row(Modifier.weight(1f, fill = false).selectableGroup(), Arrangement.spacedBy(3.dp)) {
+                listOf(false to stringResource(R.string.original), true to settings.direction.target.nativeName).forEach { (translated, label) ->
+                    ToggleButton(
+                        checked = settings.autoTranslate == translated,
+                        onCheckedChange = { onChange { it.copy(autoTranslate = translated) } },
+                        modifier = Modifier.heightIn(min = 52.dp).semantics { role = Role.RadioButton },
+                        shapes = SoftShapes,
+                        colors = ToggleButtonDefaults.colors(containerColor = Color.Transparent, contentColor = colors.onPrimaryContainer),
+                        contentPadding = PaddingValues(horizontal = 18.dp),
+                    ) { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+            }
+        } else {
+            val from = settings.direction.source?.nativeName ?: stringResource(R.string.detected)
+            Text(
+                "$from → ${settings.direction.target.nativeName}",
+                Modifier.weight(1f, fill = false).align(Alignment.CenterVertically).padding(start = 14.dp, end = 10.dp),
+                style = MaterialTheme.typography.labelLarge,
+                // The bar has one line, also with very large text.
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = MaterialTheme.typography.labelMedium.fontSize, maxFontSize = MaterialTheme.typography.labelLarge.fontSize),
+            )
+        }
+        IconButton(onSettings) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.tab_settings)) }
     }
 }
 
@@ -148,114 +250,100 @@ private fun Page(browser: BrowserController, modifier: Modifier) {
     }
 }
 
+/** Fills a screen that has nothing else to show: an icon, a title and what to do. */
+@Composable
+private fun MessageCard(@DrawableRes icon: Int, title: String, content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.surfaceContainerLowest, RoundedCornerShape(36.dp))
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Badge(icon)
+        Text(title, Modifier.semantics { heading() }, color = colors.onSurface, style = MaterialTheme.typography.headlineSmall)
+        content()
+    }
+}
+
 /** Says in plain words why the page did not open, and offers the two ways out. */
 @Composable
 private fun FailedPage(failure: PageFailure, browser: BrowserController, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val site = failure.url.toUri().host?.removePrefix("www.") ?: failure.url
-    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 32.dp)) {
-        Text(
-            stringResource(if (failure.problem == PageProblem.Offline) R.string.page_offline_title else R.string.page_failed_title),
-            Modifier.semantics { heading() },
-            color = colors.onBackground,
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        Text(
-            when (failure.problem) {
-                PageProblem.Offline -> stringResource(R.string.page_offline)
-                PageProblem.NotFound -> stringResource(R.string.page_not_found, site)
-                PageProblem.NoAnswer -> stringResource(R.string.page_no_answer, site)
-                PageProblem.TooSlow -> stringResource(R.string.page_too_slow, site)
-                PageProblem.Insecure -> stringResource(R.string.page_insecure, site)
-                PageProblem.Other -> stringResource(R.string.page_failed, site)
-            },
-            Modifier.padding(top = 8.dp),
-            color = colors.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        // Comic sites often send the reader to an ad, and those addresses are often dead.
-        if (failure.problem == PageProblem.NotFound || failure.problem == PageProblem.NoAnswer) {
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 110.dp)) {
+        MessageCard(R.drawable.ic_globe, stringResource(if (failure.problem == PageProblem.Offline) R.string.page_offline_title else R.string.page_failed_title)) {
             Text(
-                stringResource(R.string.page_failed_ad),
-                Modifier.padding(top = 8.dp),
+                when (failure.problem) {
+                    PageProblem.Offline -> stringResource(R.string.page_offline)
+                    PageProblem.NotFound -> stringResource(R.string.page_not_found, site)
+                    PageProblem.NoAnswer -> stringResource(R.string.page_no_answer, site)
+                    PageProblem.TooSlow -> stringResource(R.string.page_too_slow, site)
+                    PageProblem.Insecure -> stringResource(R.string.page_insecure, site)
+                    PageProblem.Other -> stringResource(R.string.page_failed, site)
+                },
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
             )
+            // Comic sites often send the reader to an ad, and those addresses are often dead.
+            if (failure.problem == PageProblem.NotFound || failure.problem == PageProblem.NoAnswer) {
+                Text(stringResource(R.string.page_failed_ad), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ browser.goBack() }) { Text(stringResource(R.string.back)) }
+                TextButton(browser::reload) { Text(stringResource(R.string.try_again)) }
+            }
         }
-        Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button({ browser.goBack() }, shape = RoundedCornerShape(8.dp)) { Text(stringResource(R.string.back)) }
-            TextButton(browser::reload) { Text(stringResource(R.string.try_again)) }
-        }
-        Text(
-            failure.detail,
-            Modifier.padding(top = 24.dp),
-            color = colors.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        Hint(failure.detail)
     }
 }
 
-/** Fills from left to right like the loading line at the top. A full line means the translation is finished. */
+/**
+ * One wavy line for both jobs. It shows the translation as soon as there is one, and until then the
+ * loading page. A full line means the translation is finished.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TranslationLine(share: Float?) {
-    val colors = MaterialTheme.colorScheme
-    val label = stringResource(if (share == 1f) R.string.translation_done else R.string.translation_running)
-    // A first sliver shows that work has begun, because a large model needs a few seconds to load.
-    val filled by animateFloatAsState(share?.coerceAtLeast(0.03f) ?: 0f, tween(300), label = "translation")
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(4.dp)
-            .background(colors.surfaceContainerHigh)
-            .semantics {
-                if (share != null) {
-                    contentDescription = label
-                    progressBarRangeInfo = ProgressBarRangeInfo(share, 0f..1f)
-                }
-            }
-            .drawBehind { if (share != null) drawRect(colors.primary, size = Size(size.width * filled, size.height)) },
+private fun ProgressLine(translated: Float?, loaded: Int) {
+    val share = translated ?: (loaded / 100f).takeIf { loaded < 100 }
+    val label = stringResource(
+        when {
+            translated == null -> R.string.page_loading
+            translated == 1f -> R.string.translation_done
+            else -> R.string.translation_running
+        },
     )
+    // A first sliver shows that work has begun, because a large model needs a few seconds to load.
+    val filled by animateFloatAsState(share?.coerceAtLeast(0.03f) ?: 0f, tween(300), label = "progress")
+    Box(Modifier.fillMaxWidth().height(14.dp).padding(horizontal = 12.dp), Alignment.Center) {
+        if (share != null) LinearWavyProgressIndicator({ filled }, Modifier.fillMaxWidth().semantics { contentDescription = label })
+    }
 }
 
 @Composable
-private fun TopBar(
-    browser: BrowserController,
-    status: PageStatus,
-    settings: Settings,
-    onChange: ((Settings) -> Settings) -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val loading = browser.showsPage && browser.progress < 100
-    Column(Modifier.background(colors.surfaceContainer).statusBarsPadding()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AddressField(
-                address = browser.url.takeIf { browser.showsPage },
-                loading = loading,
-                onGo = { text ->
-                    resolveAddress(text, settings.searchEngine)?.let(browser::open)
+private fun TopBar(browser: BrowserController, status: PageStatus, settings: Settings, onSettings: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(start = 12.dp, end = if (browser.showsPage) 6.dp else 12.dp, top = 8.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AddressField(
+            address = browser.url.takeIf { browser.showsPage },
+            loading = browser.showsPage && browser.progress < 100,
+            onGo = { text ->
+                resolveAddress(text, settings.searchEngine)?.let {
+                    browser.open(it)
                     browser.webView.requestFocus()
-                },
-                onReload = browser::reload,
-                onStop = browser::stop,
-                modifier = Modifier.weight(1f),
-            )
-            if (browser.showsPage) {
-                Spacer(Modifier.width(8.dp))
-                TranslationToggle(status, settings, onChange)
-                PageMenu(browser)
-            } else {
-                Spacer(Modifier.width(8.dp))
-            }
-        }
-        Box(
-            Modifier.fillMaxWidth().height(2.dp).drawBehind {
-                drawRect(colors.outlineVariant, topLeft = Offset(0f, size.height / 2), size = Size(size.width, size.height / 2))
-                if (loading) drawRect(colors.primary, size = Size(size.width * browser.progress / 100f, size.height))
+                }
             },
+            onReload = browser::reload,
+            onStop = browser::stop,
+            modifier = Modifier.weight(1f),
         )
+        if (browser.showsPage) {
+            Spacer(Modifier.width(4.dp))
+            PageMenu(browser, (status as? PageStatus.Translating)?.from ?: settings.direction.source, settings.direction.target, onSettings)
+        }
     }
 }
 
@@ -286,12 +374,13 @@ private fun AddressField(
 
     Row(
         modifier
-            .height(44.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(colors.surfaceContainerHigh)
-            .padding(start = 14.dp),
+            .height(56.dp)
+            .clip(CircleShape)
+            .background(colors.surfaceContainerLowest)
+            .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Icon(painterResource(R.drawable.ic_search), null, Modifier.padding(end = 12.dp), colors.onSurface)
         val hint = stringResource(R.string.address_hint)
         BasicTextField(
             value = field,
@@ -347,59 +436,39 @@ private fun BarButton(icon: Int, label: Int, onClick: () -> Unit) {
         Icon(
             painterResource(icon),
             stringResource(label),
-            Modifier.size(20.dp),
-            MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
 
-/** Shows the direction in use. Filled while the page is translated, outlined text when it is not. */
+/** [from] is null while the language of the page is not known. */
 @Composable
-private fun TranslationToggle(status: PageStatus, settings: Settings, onChange: ((Settings) -> Settings) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val active = status is PageStatus.Translating
-    val label = stringResource(if (settings.autoTranslate) R.string.show_original else R.string.show_translation)
-    val source = (status as? PageStatus.Translating)?.from ?: settings.direction.source
-    Row(
-        Modifier
-            .height(44.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (active) colors.primary else colors.surfaceContainerHigh)
-            .toggleable(settings.autoTranslate, role = Role.Switch) { on -> onChange { it.copy(autoTranslate = on) } }
-            .semantics { contentDescription = label }
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val tint = if (active) colors.onPrimary else colors.onSurfaceVariant
-        Text(source?.code?.uppercase() ?: "?", color = tint, style = MaterialTheme.typography.labelLarge)
-        Icon(painterResource(R.drawable.ic_forward), null, Modifier.padding(horizontal = 3.dp).size(14.dp), tint)
-        Text(settings.direction.target.code.uppercase(), color = tint, style = MaterialTheme.typography.labelLarge)
-    }
-}
-
-@Composable
-private fun PageMenu(browser: BrowserController) {
+private fun PageMenu(browser: BrowserController, from: Language?, to: Language, onSettings: () -> Unit) {
     var open by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
     Box {
         IconButton({ open = true }) {
-            Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more), tint = colors.onSurface)
         }
-        DropdownMenu(open, { open = false }, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+        DropdownMenu(open, { open = false }, shape = RoundedCornerShape(16.dp), containerColor = colors.surfaceContainer) {
             @Composable
-            fun item(label: Int, enabled: Boolean = true, action: () -> Unit) = DropdownMenuItem(
-                text = { Text(stringResource(label), style = MaterialTheme.typography.bodyLarge) },
+            fun item(label: String, icon: Int, enabled: Boolean = true, action: () -> Unit) = DropdownMenuItem(
+                text = { Text(label, style = MaterialTheme.typography.bodyLarge) },
+                leadingIcon = { Icon(painterResource(icon), null) },
                 onClick = { open = false; action() },
                 enabled = enabled,
             )
-            item(R.string.forward, browser.canGoForward, browser::goForward)
-            item(R.string.start_page, action = browser::goToStart)
-            item(R.string.share, action = browser::share)
-            item(R.string.open_elsewhere, action = browser::openElsewhere)
+            item("${from?.nativeName ?: stringResource(R.string.detected)} → ${to.nativeName}", R.drawable.ic_swap, action = onSettings)
+            HorizontalDivider(Modifier.padding(vertical = 4.dp), color = colors.outlineVariant)
+            item(stringResource(R.string.forward), R.drawable.ic_forward, browser.canGoForward, browser::goForward)
+            item(stringResource(R.string.start_page), R.drawable.ic_browse, action = browser::goToStart)
+            item(stringResource(R.string.share), R.drawable.ic_share, action = browser::share)
+            item(stringResource(R.string.open_elsewhere), R.drawable.ic_globe, action = browser::openElsewhere)
         }
     }
 }
 
-/** One line under the address bar, only when translation cannot run and the reader should know why. */
+/** A card under the address bar, only when translation cannot run and the reader should know why. */
 @Composable
 private fun Notice(
     canTranslate: Boolean,
@@ -439,70 +508,138 @@ private fun Notice(
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier
+            .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
             .fillMaxWidth()
-            .background(colors.primaryContainer)
-            .heightIn(min = 48.dp)
-            .padding(start = 16.dp, end = 8.dp),
+            .background(colors.tertiaryContainer, RoundedCornerShape(24.dp))
+            .heightIn(min = 52.dp)
+            .padding(start = 18.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text,
-            Modifier.weight(1f).padding(vertical = 8.dp),
-            color = colors.onPrimaryContainer,
+            Modifier.weight(1f).padding(vertical = 10.dp),
+            color = colors.onTertiaryContainer,
             style = MaterialTheme.typography.bodyMedium,
         )
         when {
             missing.isEmpty() -> Unit
             PackState.Downloading in states ->
-                CircularProgressIndicator(Modifier.padding(horizontal = 12.dp).size(20.dp), strokeWidth = 2.dp)
+                CircularProgressIndicator(Modifier.padding(horizontal = 12.dp).size(20.dp), colors.onTertiaryContainer, strokeWidth = 2.dp)
 
-            else -> TextButton({ missing.forEach(onDownload) }) { Text(stringResource(R.string.download)) }
+            else -> TextButton({ missing.forEach(onDownload) }, colors = ButtonDefaults.textButtonColors(contentColor = colors.onTertiaryContainer)) { Text(stringResource(R.string.download)) }
+        }
+    }
+}
+
+/** The last comic page on a large card, and the ones before it below. */
+@Composable
+private fun StartPage(history: List<Reading>, icons: Map<String, Bitmap>, onOpen: (String) -> Unit, onRemove: (Reading) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 110.dp)) {
+        val last = history.firstOrNull()
+        if (last == null) {
+            MessageCard(R.drawable.ic_browse, stringResource(R.string.history_empty_title)) {
+                Text(stringResource(R.string.history_empty), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+            }
+            return@Column
+        }
+        LastReading(last, icons[last.site], { onOpen(last.url) }) { onRemove(last) }
+        val earlier = history.drop(1).take(MOST_ROWS)
+        if (earlier.isEmpty()) return@Column
+        SectionTitle(stringResource(R.string.recently_read))
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            earlier.forEach { reading -> key(reading.page) { ReadingRow(reading, icons[reading.site], { onOpen(reading.url) }) { onRemove(reading) } } }
+        }
+    }
+}
+
+/** Looks like the card with the two languages in the settings. */
+@Composable
+private fun LastReading(reading: Reading, icon: Bitmap?, onOpen: () -> Unit, onRemove: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(onOpen, Modifier.fillMaxWidth(), shape = RoundedCornerShape(36.dp), color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
+        Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 20.dp)) {
+            Column(Modifier.weight(1f).padding(top = 12.dp)) {
+                Text(stringResource(R.string.continue_reading), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    reading.title.ifEmpty { reading.site },
+                    Modifier.padding(vertical = 4.dp),
+                    style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (icon != null) SiteIcon(icon, 20.dp)
+                    Text(detailsOf(reading), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            RemoveButton(reading, onRemove)
         }
     }
 }
 
 @Composable
-private fun StartPage(target: Language, onOpen: (String) -> Unit) {
+private fun ReadingRow(reading: Reading, icon: Bitmap?, onOpen: () -> Unit, onRemove: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 32.dp),
-        verticalArrangement = Arrangement.Top,
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.surfaceContainerLowest)
+            .clickable(role = Role.Button, onClick = onOpen)
+            .heightIn(min = 72.dp)
+            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            stringResource(R.string.start_title, target.nativeName),
-            Modifier.padding(horizontal = 20.dp).semantics { heading() },
-            color = colors.onBackground,
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        Text(
-            stringResource(R.string.start_body),
-            Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
-            color = colors.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Text(
-            stringResource(R.string.start_try),
-            Modifier.padding(start = 20.dp, end = 20.dp, top = 36.dp, bottom = 8.dp).semantics { heading() },
-            color = colors.onBackground,
-            style = MaterialTheme.typography.titleMedium,
-        )
-        PagesToTry.filter { it.first != target }.forEach { (language, address) ->
-            HorizontalDivider(Modifier.padding(start = 20.dp), color = colors.outlineVariant)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { onOpen(address) }
-                    .heightIn(min = 56.dp)
-                    .padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(language.nativeName, Modifier.width(96.dp), color = colors.onBackground, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    address.toUri().host.orEmpty().removePrefix("www."),
-                    color = colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+        Box(Modifier.size(40.dp).background(colors.primaryContainer, CircleShape), Alignment.Center) {
+            val letter = reading.site.firstOrNull { it.isLetterOrDigit() }?.toString().orEmpty()
+            if (icon != null) SiteIcon(icon, 24.dp)
+            else Text(letter.uppercase(Locale.ROOT), color = colors.onPrimaryContainer, style = MaterialTheme.typography.labelLarge)
         }
+        Column(Modifier.weight(1f)) {
+            Text(
+                reading.title.ifEmpty { reading.site },
+                color = colors.onSurface,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(detailsOf(reading), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
+        RemoveButton(reading, onRemove, colors.onSurfaceVariant)
     }
+}
+
+/** Says nothing to a screen reader, because the name of the site stands next to it. */
+@Composable
+private fun SiteIcon(icon: Bitmap, size: Dp) {
+    val picture = remember(icon) { icon.asImageBitmap() }
+    Image(picture, null, Modifier.size(size).clip(RoundedCornerShape(6.dp)), contentScale = ContentScale.Fit, filterQuality = FilterQuality.High)
+}
+
+@Composable
+private fun RemoveButton(reading: Reading, onClick: () -> Unit, tint: Color = LocalContentColor.current) = IconButton(onClick, Modifier.size(48.dp)) {
+    Icon(painterResource(R.drawable.ic_close), stringResource(R.string.history_remove, reading.title.ifEmpty { reading.site }), Modifier.size(20.dp), tint)
+}
+
+/** The site, unless it already stands in for the title, and when the page was read. */
+@Composable
+private fun detailsOf(reading: Reading): String {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val time = remember(reading.time, locale) { timeOf(context, reading.time) }
+    return if (reading.title.isEmpty()) time else "${reading.site} · $time"
+}
+
+/** The clock follows the phone's 12 or 24 hours. Today and yesterday are named, older days get their date. */
+private fun timeOf(context: Context, time: Long): String {
+    val clock = DateUtils.formatDateTime(context, time, DateUtils.FORMAT_SHOW_TIME)
+    val now = System.currentTimeMillis()
+    val day = if (DateUtils.isToday(time) || DateUtils.isToday(time + DateUtils.DAY_IN_MILLIS)) {
+        DateUtils.getRelativeTimeSpanString(time, now, DateUtils.DAY_IN_MILLIS)
+    } else {
+        DateUtils.formatDateTime(context, time, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
+    }
+    return "$day, $clock"
 }

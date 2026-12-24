@@ -88,6 +88,9 @@ node --test app/src/test/js/links.test.mjs
 | `EngineTest` | Hy-MT3-ün dincəlmə və ləğv qaydaları |
 | `GeminiTest` | sorğu, cavab, qruplar və ehtiyat modellər |
 | `ProgressTest` | tərəqqi xətti |
+| `PageFailureTest` | səhifənin açılmama səbəbi |
+| `ReadingTest` | oxuma siyahısına nə düşür |
+| `StringsTest` | üç menyu dilində mətnlərin eyni olması |
 
 Testlər real Gemini sorğusu göndərmir. Ekranlar və real saytlar telefonda əllə yoxlanır.
 

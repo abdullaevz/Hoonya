@@ -32,8 +32,9 @@ The Kotlin code is in `app/src/main/java/app/honya/browser/`.
 | `translate/` | shared interfaces, languages, ML Kit | `TextTranslator`, `SceneTranslator`, `PageTranslator` |
 | `engine/` | Hy-MT3: model, queue, speed test | `HyTranslator`, `HyEngine`, `ModelStore` |
 | `gemini/` | Gemini: requests, queue, limits, key | `GeminiTranslator`, `GeminiPrompt`, `GeminiKey` |
-| `data/` | saved settings | `SettingsStore` |
-| `ui/` | Compose screens | `SettingsScreen`, `BrowserScreen` |
+| `history/` | the comics that were read, kept on the phone | `ReadingTracker`, `ReadingHistory`, `SiteIcons` |
+| `data/` | saved settings, theme and app language | `SettingsStore`, `AppLocale` |
+| `ui/` | Compose screens, colors and shared parts | `BrowserScreen`, `SettingsScreen`, `Theme`, `Parts` |
 
 Other parts:
 
@@ -86,9 +87,18 @@ For balloons cut between two pictures, the edge of the neighbouring picture is r
 - **Text on artwork:** `TextEraser` separates the letters and their outline, and `Inpainter` fills the gap with pieces from around it. This runs in the background while the translation is on its way.
 - The translation is written at a size that fits and sent to the page as a transparent PNG patch. The original picture never changes, so switching back to it is instant.
 
+## The reading list
+
+`ReadingTracker` watches the requests for comic pictures and never changes them. A page gets into the list when it stayed open for 5 seconds and has one of these:
+
+- at least 3 different pictures that are upright or continue each other;
+- pictures that together are at least 6 times as long as wide, such as one webtoon strip.
+
+Nothing is recorded while the translation of comics is switched off, because then no pictures are requested. `ReadingHistory` keeps 100 pages, and `SiteIcons` the icon the site itself offers.
+
 ## Memory
 
-All of it is in RAM and gone when the app closes.
+Translations and pictures are in RAM and gone when the app closes. Only the settings, the reading list and the site icons are stored.
 
 | What | Limit |
 |---|---|

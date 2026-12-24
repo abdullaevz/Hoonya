@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tab_settings">Ayarlar</string>
-    <string name="tab_browser">Tarayıcı</string>
+    <string name="language_code">tr</string>
+    <string name="back_to_browser">Tarayıcıya dön</string>
+    <string name="theme">Tema</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Açık</string>
+    <string name="theme_dark">Koyu</string>
+    <string name="app_language">Uygulama dili</string>
 
     <string name="from">Kaynak</string>
     <string name="to">Hedef</string>
     <string name="detect">Algıla</string>
+    <string name="detected">Algılanan dil</string>
     <string name="detect_long">Sayfadan algıla</string>
     <string name="swap">Dilleri değiştir</string>
     <string name="choose_source">Şu dilden çevir</string>
@@ -20,7 +27,7 @@
     <string name="reader">Çizgi roman metin okuyucusu</string>
     <string name="reader_both">İkisi birlikte</string>
     <string name="reader_both_note">En az yazıyı kaçırır. Daha çok pil harcar.</string>
-    <string name="reader_mlkit">Google ML Kit</string>
+    <string name="reader_mlkit">ML Kit</string>
     <string name="reader_mlkit_note">Sıradan balon yazılarında iyidir.</string>
     <string name="reader_paddle">PP-OCRv6</string>
     <string name="reader_paddle_note">El yazısı ve haykırışlarda daha iyidir.</string>
@@ -70,14 +77,15 @@
     <string name="pack_needs_wifi">Wi-Fi ağına bağlan veya aşağıdaki Wi-Fi seçeneğini kapat.</string>
     <string name="pack_download">%1$s paketini indir</string>
     <string name="pack_delete">%1$s paketini kaldır</string>
+    <string name="pack_delete_confirm">%1$s dil paketi kaldırılsın mı? Sonra yeniden indirebilirsin.</string>
     <string name="wifi_only">Yalnızca Wi-Fi ile indir</string>
 
     <string name="engine_title">Çeviri sistemi</string>
-    <string name="engine_in_use">Kullanılıyor</string>
     <string name="engine_mlkit_note">Hızlıdır, az pil harcar. Aşağıdaki dil paketleri gerekir.</string>
     <string name="engine_hy_note">Cümleleri daha iyi anlar. Daha yavaştır, telefonu daha çok ısıtır.</string>
     <string name="translation_running">Sayfa çevriliyor</string>
     <string name="translation_done">Çeviri bitti</string>
+    <string name="page_loading">Sayfa açılıyor</string>
     <string name="rest_hot">Telefon ısındı, Hy-MT3 dinleniyor. Dil paketleri hazırsa yerine ML Kit çeviriyor.</string>
     <string name="rest_battery">Pil az, Hy-MT3 dinleniyor. Dil paketleri hazırsa yerine ML Kit çeviriyor.</string>
     <string name="rest_broken">Hy-MT3 başlatılamadı. Dil paketleri hazırsa yerine ML Kit çeviriyor.</string>
@@ -121,13 +129,15 @@
 
     <string name="browsing">Gezinme</string>
     <string name="search_engine">Arama motoru</string>
+    <string name="keep_history">Okuma geçmişini sakla</string>
+    <string name="keep_history_note">Hoonya’nın çevirdiği çizgi roman sayfaları, yalnızca bu telefonda. Kapalıyken yenisi eklenmez.</string>
     <string name="clear_data">Tarama verilerini temizle</string>
-    <string name="clear_data_note">Çerezler, önbellek ve oturumlar</string>
-    <string name="clear_data_confirm">Çerezler, önbellek ve oturumlar silinsin mi? Tüm sitelerdeki oturumların kapanır.</string>
+    <string name="clear_data_note">Çerezler, önbellek, oturumlar ve okuma geçmişi</string>
+    <string name="clear_data_confirm">Çerezler, önbellek, oturumlar ve okuma geçmişin silinsin mi? Tüm sitelerdeki oturumların kapanır.</string>
     <string name="clear">Temizle</string>
     <string name="cancel">Vazgeç</string>
     <string name="cleared">Tarama verileri temizlendi</string>
-    <string name="about">Hoonya %1$s. Çeviri: Google ML Kit veya Tencent’in Hy-MT3 modeli (Apache 2.0), llama.cpp (MIT) ile çalışır. Çizgi roman yazılarını ML Kit ve PaddleOCR projesinin PP-OCRv6 modeli okur (Apache 2.0).</string>
+    <string name="about">Hoonya %1$s. Çeviri: Google ML Kit, Google Gemini veya Tencent’in Hy-MT3 modeli (Apache 2.0), llama.cpp (MIT) ile çalışır. Çizgi roman yazılarını ML Kit ve PaddleOCR projesinin PP-OCRv6 modeli okur (Apache 2.0).</string>
 
     <string name="address_hint">Ara veya adres yaz</string>
     <string name="back">Geri</string>
@@ -139,12 +149,15 @@
     <string name="start_page">Başlangıç sayfası</string>
     <string name="share">Bağlantıyı paylaş</string>
     <string name="open_elsewhere">Başka tarayıcıda aç</string>
-    <string name="show_original">Özgün metni göster</string>
-    <string name="show_translation">Çeviriyi göster</string>
+    <string name="original">Özgün</string>
 
-    <string name="start_title">Bir sayfa aç, şu dilde oku: %1$s</string>
-    <string name="start_body">Aşağıdaki metinler sen oraya varmadan çevrilir.</string>
-    <string name="start_try">Denenecek sayfalar</string>
+    <string name="continue_reading">Okumaya devam et</string>
+    <string name="recently_read">Son okunanlar</string>
+    <string name="history_empty_title">Bir çizgi romanla başla</string>
+    <string name="history_empty">Manga sitesinin adresini yaz, Hoonya çevirsin. Okuduğun sayfalar burada görünür.</string>
+    <string name="history_remove">Listeden kaldır: %1$s</string>
+    <string name="history_removed">Listeden kaldırıldı</string>
+    <string name="undo">Geri al</string>
 
     <string name="page_failed_title">Bu sayfa açılmadı</string>
     <string name="page_offline_title">İnternet bağlantısı yok</string>

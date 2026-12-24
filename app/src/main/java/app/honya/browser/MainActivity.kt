@@ -1,26 +1,38 @@
 package app.honya.browser
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.honya.browser.browser.BrowserController
+import app.honya.browser.data.AppLocale
+import app.honya.browser.data.ThemeChoice
 import app.honya.browser.ui.HonyaRoot
 import app.honya.browser.ui.HonyaTheme
 
 class MainActivity : ComponentActivity() {
     private val model: HonyaViewModel by viewModels()
 
-    // Starting a WebView is slow, so it waits until the browser tab is opened.
-    private val browser = lazy { BrowserController(this, model.bridge) }
+    private val browser = lazy { BrowserController(this, model.bridge, model.history) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        AppLocale.restore(this)
         setContent {
-            HonyaTheme { HonyaRoot(model, browser) }
+            val settings by model.settings.collectAsStateWithLifecycle()
+            HonyaTheme(settings?.theme ?: ThemeChoice.System) { HonyaRoot(model, browser.value) }
         }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // The views get the phone's language right after this call.
+        window.decorView.post { AppLocale.restore(this) }
     }
 
     override fun onStart() {

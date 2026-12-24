@@ -88,6 +88,9 @@ node --test app/src/test/js/links.test.mjs
 | `EngineTest` | when Hy-MT3 rests, and cancelling it |
 | `GeminiTest` | requests, answers, groups and backup models |
 | `ProgressTest` | the progress line |
+| `PageFailureTest` | why a page did not open |
+| `ReadingTest` | what gets into the reading list |
+| `StringsTest` | that the three menu languages have the same texts |
 
 The tests send no real Gemini requests. Screens and real websites are checked by hand on a phone.
 

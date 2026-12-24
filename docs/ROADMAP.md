@@ -2,7 +2,7 @@
 
 **English** · [Azərbaycanca](ROADMAP.az.md)
 
-As of 0.8.3, 24 December 2026.
+As of 0.10.1, 24 December 2026.
 
 ## What has been checked on a phone
 
@@ -12,14 +12,16 @@ As of 0.8.3, 24 December 2026.
 | Hy-MT3 speed and heat | measured in 0.5.2 on a Galaxy S25+ |
 | Gemini translation | tried by the user in 0.6.0 and 0.7.0 |
 | Pages arriving in order | confirmed by the user in 0.8.0 |
-| Removing text from artwork | **waiting for feedback** |
+| Removing text from artwork | checked by the user in 0.8.1, no problems |
+| Design, themes and app language of 0.9 | **waiting for feedback** |
+| Reading list and site icons of 0.10 | **waiting for feedback** |
 | Hy-MT3 speedup in 0.5.3 | **not measured** |
 | Reading time with Gemini | **not measured**, shown by the "Last page" line in the settings |
 
 ## Known issues
 
 **Translation**
-- Names can change within a chapter: the same character is "Carrot" in one place and "Havuç" in another.
+- A name that is also an ordinary word can change within a chapter: in the tests a character was "Carrot" in one place and "Havuç" in another.
 - Gemini sometimes makes spelling mistakes, and it slows down when the servers are busy.
 - Single words on clothes are still translated at times. ML Kit and Hy-MT3 cannot tell sound effects apart the way Gemini does.
 
@@ -32,6 +34,7 @@ As of 0.8.3, 24 December 2026.
 **Websites**
 - Comics are not found on sites that show pictures through `canvas` or a CSS background.
 - Notices at the start of a chapter and large banners count as pages and use up requests.
+- Sites that open every comic page at its own address do not get into the reading list.
 - Signing in with Google does not work in a WebView.
 - Files cannot be downloaded. The page has to be opened in another browser.
 
@@ -39,17 +42,19 @@ As of 0.8.3, 24 December 2026.
 
 The order is a suggestion, and none of these has been approved yet.
 
-1. **A list of names.** Remember the names in a chapter and add them to every request.
-2. **A lasting translation cache.** A chapter opened again would appear at once, without new Gemini requests.
+1. **A lasting translation cache.** A chapter opened again would appear at once, without new Gemini requests.
+2. **More from the reading list.** Continue at the same picture, group the chapters of a manga, favorites.
 3. **Manga mode.** Translate only the pictures, with one tap in the browser.
 4. **ML Kit first, then the stronger engine.** Balloons appear at once and improve later. The text would change in front of the reader, so this needs a decision.
 5. **Moving notices and banners to the end of the queue.**
+6. **More context for Gemini.** Send the earlier text of the chapter along, after measuring what it costs in speed.
+7. **A list of names,** if names turn out to change in real comics.
 
 ## Set aside for later
 
 - Korean.
 - Comic fonts closer to the original.
-- Tabs, bookmarks, history and full screen video.
+- Tabs and full screen video.
 - Lower memory use of Hy-MT3 for phones with little memory.
 - A mode that works on top of other apps.
 

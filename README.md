@@ -1,10 +1,14 @@
+<p align="center">
+  <img src="docs/images/logo.svg" width="128" alt="Hoonya logo: an open book between two speech balloons">
+</p>
+
 # Hoonya
 
 **English** · [Azərbaycanca](README.az.md)
 
 An Android browser that translates websites and comics right where you read them. In manga, manhwa, manhua and webtoons, the original lettering is removed and the translation is written into the balloon.
 
-**Version:** 0.8.3 (testing) · **Android:** 8.0 and newer · **Price:** free
+**Version:** 0.10.1 (testing) · **Android:** 8.0 and newer · **Price:** free
 
 ![Original page next to the ML Kit and Hy-MT3 translations](muqayise/2_black_jack_dialoq.jpg)
 
@@ -15,9 +19,10 @@ An Android browser that translates websites and comics right where you read them
 - **Website text** is translated as you scroll. The layout and the links stay in place.
 - **Comics** are read from the picture, and the lettering is replaced with the translation.
 - **Reading order** is respected: panel by panel, right to left for manga and left to right for long strips.
-- **The interface** is in Turkish or English, depending on the phone's language.
+- **The interface** comes in Azerbaijani, Turkish and English, with a light and a dark theme. Both can be changed in the settings.
 - **Five translation languages:** Turkish, English, Spanish, Japanese and Chinese, in any direction. The source language can be detected automatically.
-- **A progress line** at the bottom of the browser shows how much of the page is ready.
+- **A progress line** under the address bar shows how much of the page is ready.
+- **Continue reading:** the start page lists the comics you read last. This can be switched off.
 
 ## Translation engines
 
@@ -40,8 +45,8 @@ There is no published APK yet, so you have to build the app yourself.
 
 1. Download the repository and open the folder in Android Studio.
 2. Connect your phone by USB and press **Run**.
-3. In the app, choose your languages under **Settings** and download the language packs.
-4. Open any page under **Browser**.
+3. Tap the settings icon in the floating bar at the bottom, choose your languages and download the language packs.
+4. Go back and type the address of a site.
 
 For Gemini, create a free key in [Google AI Studio](https://aistudio.google.com) and enter it under **Gemini API key** in the settings.
 
@@ -52,6 +57,7 @@ Requirements, command line builds and tests: [Building](docs/BUILDING.md).
 - There are no accounts, no ads and no Hoonya server.
 - ML Kit and Hy-MT3 translate on the phone itself.
 - **With Gemini, the text of the comic is sent to Google.** The picture is not. How Google handles data from free use depends on its terms.
+- The list of comics you read, with the icons of the sites, stays on the phone. **Clear browsing data** deletes it.
 - An API key entered in the settings is stored encrypted on the phone.
 - The app downloads comic pictures from the site a second time, because a page script cannot read the pixels of a picture from another domain.
 

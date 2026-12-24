@@ -192,6 +192,14 @@ Təklif: OCR-də PP-OCRv6 + ML Kit birlikdə (edildi); tərcümədə ML Kit dər
 
 **Sıra və fon (0.8.0, telefonda yoxlanmayıb):** şəkillərin yüklənməsi `document`-dən dinlənir (`window`-a bu xəbər gəlmir, ona görə ilk səhifələr gec tapılırdı). Oxuma növbəsi (`TurnQueue`) ekrandakını, sonra yuxarıdakını önə alır, sürüşdürəndə yenilənir; yükləmələr paraleldir. Rəsm üstündəki yazıda yalnız hərf və kontur silinir (`TextEraser`), altı ətrafdakı naxışla doldurulur (`Inpainter`). Yazının rəngi, konturu və əyriliyi orijinaldan götürülür. Gemini səs effektini, paltar yazısını və su nişanını `skip` ilə ayırır.
 
+**0.10.0 (telefonda yoxlanmayıb):** "Oxumağa davam et" siyahısı (`history/`). Siqnal əsas səhifənin komiks şəkli sorğularıdır, `PageBridge` yalnız izləyir. Səhifə kodu sorğuya şəklin nisbətini, tərəqqi xəbərinə komiks hissələrinin sayını əlavə edir. Hədd: 3 fərqli dik (nisbət 1.2+) və ya bitişik şəkil, ya da cəmi uzunluğu eninin 6 misli. Komiks tərcüməsi və ya səhifə tərcüməsi sönülüdürsə, siqnal gəlmir və səhifə yazılmır. Hər şəkli ayrı ünvanda açan saytlar da yazılmır.
+
+**Tarixçə üçün sonraya:** sevimlilər; qaldığı şəkildən davam etmək (piksel yox, neçənci şəkil kimi saxlanmalıdır); eyni manqanın bölümlərini bir sətirdə birləşdirmək və üz qabığı şəkilləri; tablar və reklam bloklayıcı.
+
+**0.9.1 (telefonda yoxlanmayıb):** yeni logo vektor ikon kimi, rənglər logodan (bənövşəyi, mərcan; firuzəyi yalnız logoda).
+
+**0.9.0 (telefonda yoxlanmayıb):** Material Expressive dizaynı (Material 3 1.5.0), tema və tətbiq dili seçimi, `values-az`. Alt panel əvəzinə üzən panel, app başlanğıc səhifəsi ilə açılır. Android 13+ dili özü saxlayır (`LocaleManager`), köhnələrdə `AppLocale`.
+
 **0.8.3 (telefonda yoxlanmayıb):** standart sıra `3.1-flash-lite`, `3.5-flash-lite`, `gemini-helium` (Helium-un gündə 20 pulsuz sorğusu var, Flash-Lite-ların 500). Dəqiqəlik limit modelə görədir: 14 və 4. Gündəlik limit model siyahısında yazılır.
 
 **0.8.2 (telefonda yoxlanmayıb):** açılmayan səhifə üçün app-in öz mesajı (`PageFailure`). Dəqiqəlik və günlük Gemini limiti ayrı bildirilir.

@@ -8,6 +8,7 @@ import app.honya.browser.comics.PicturePart
 import app.honya.browser.comics.PictureStore
 import app.honya.browser.comics.ReadingStyle
 import app.honya.browser.data.Settings
+import app.honya.browser.history.PictureWatcher
 import app.honya.browser.translate.Detection
 import app.honya.browser.translate.Language
 import app.honya.browser.translate.LanguageDetector
@@ -58,6 +59,7 @@ class PageBridge(
     private val detector: LanguageDetector,
     private val comics: ComicTranslator,
     private val pictures: PictureStore,
+    private val watcher: PictureWatcher? = null,
 ) {
     private inner class Frame(val proxy: JavaScriptReplyProxy, val isMain: Boolean, val origin: String) {
         var detection: Detection? = null
@@ -114,13 +116,19 @@ class PageBridge(
         when (message.optString("k")) {
             "detect" -> detect(frame, message.optString("text").take(2000), message.optString("lang"))
             "tr" -> translate(frame, message)
-            "img" -> translatePicture(frame, message)
+            "img" -> {
+                if (frame.isMain) listOfNotNull(message, message.optJSONObject("next")).forEach(::tellWatcher)
+                translatePicture(frame, message)
+            }
             "stop" -> frame.pictures.remove(message.optInt("id"))?.cancel()
             "view" -> message.optJSONObject("ids")?.let { ids ->
                 frame.positions.forEach { (id, position) -> position.distance = ids.optInt("$id", position.distance).coerceIn(0, FAR) }
             }
             "px" -> keepPixels(frame, message)
-            "prog" -> if (frame.isMain) _progress.value = shareOf(message.optDouble("done"), message.optDouble("total"))
+            "prog" -> if (frame.isMain) {
+                _progress.value = shareOf(message.optDouble("done"), message.optDouble("total"))
+                watcher?.onPicturesLeft(message.optInt("pics"))
+            }
         }
     }
 
@@ -154,6 +162,12 @@ class PageBridge(
                 )
             }
         }
+    }
+
+    /** Only looks on. What happens to the picture does not depend on it. */
+    private fun tellWatcher(picture: JSONObject) {
+        val touches = !picture.isNull("above") || !picture.isNull("below")
+        watcher?.onPicture(picture.optString("url").take(MAX_ADDRESS), picture.optDouble("ratio"), touches)
     }
 
     private fun translatePicture(frame: Frame, message: JSONObject) {

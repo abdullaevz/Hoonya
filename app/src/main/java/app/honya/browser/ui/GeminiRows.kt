@@ -1,6 +1,7 @@
 package app.honya.browser.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -44,28 +45,30 @@ internal fun GeminiRows(
 ) {
     var choosing by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
-    EngineRow(
-        TranslatorChoice.Gemini, selected, stringResource(R.string.engine_gemini_note),
+    EngineCard(
+        TranslatorChoice.Gemini, R.drawable.ic_engine_page, selected, stringResource(R.string.engine_gemini_note),
         // Without a key it cannot work, so the first tap asks for one.
         onClick = { if (key == null) editing = true else onSelect(TranslatorChoice.Gemini) },
     )
-    ActionRow(stringResource(R.string.gemini_model), model.label()) { choosing = true }
-    ActionRow(
-        stringResource(R.string.gemini_key),
-        when {
-            key == null -> stringResource(R.string.gemini_key_none)
-            key.isOwn -> stringResource(R.string.gemini_key_own, key.ending)
-            else -> stringResource(R.string.gemini_key_built_in, key.ending)
-        },
-    ) { editing = true }
-    if (timing != null) {
-        fun seconds(time: Long) = String.format(Locale.getDefault(), "%.1f", time / 1000.0)
-        Text(
-            stringResource(R.string.gemini_timing, seconds(timing.readIn), seconds(timing.firstIn), seconds(timing.allIn), timing.model.title),
-            Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+    AnimatedVisibility(selected == TranslatorChoice.Gemini) {
+        Column {
+            Group {
+                ActionRow(stringResource(R.string.gemini_model), model.label(), 0, 2) { choosing = true }
+                ActionRow(
+                    stringResource(R.string.gemini_key),
+                    when {
+                        key == null -> stringResource(R.string.gemini_key_none)
+                        key.isOwn -> stringResource(R.string.gemini_key_own, key.ending)
+                        else -> stringResource(R.string.gemini_key_built_in, key.ending)
+                    },
+                    1, 2,
+                ) { editing = true }
+            }
+            if (timing != null) {
+                fun seconds(time: Long) = String.format(Locale.getDefault(), "%.1f", time / 1000.0)
+                Hint(stringResource(R.string.gemini_timing, seconds(timing.readIn), seconds(timing.firstIn), seconds(timing.allIn), timing.model.title))
+            }
+        }
     }
     if (choosing) {
         ChoiceSheet(
@@ -108,7 +111,7 @@ private fun KeyDialog(canReset: Boolean, onSave: suspend (String) -> KeyCheck, o
     var result by remember { mutableStateOf<KeyCheck?>(null) }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.gemini_key), style = MaterialTheme.typography.titleMedium) },
+        title = { Text(stringResource(R.string.gemini_key), style = MaterialTheme.typography.titleLarge) },
         text = {
             Column {
                 Text(stringResource(R.string.gemini_key_help), style = MaterialTheme.typography.bodyMedium)

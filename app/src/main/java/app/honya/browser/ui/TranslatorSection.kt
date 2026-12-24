@@ -4,7 +4,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.text.format.Formatter
-import androidx.compose.foundation.layout.Box
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,23 +21,24 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +49,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -68,7 +75,8 @@ import app.honya.browser.translate.TranslatorChoice
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-/** Every translation engine as one row. The filled circle is the one in use. */
+/** Every translation engine as one card. The filled one is in use, and what belongs to an engine lies below it. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TranslatorSection(
     selected: TranslatorChoice,
@@ -83,7 +91,7 @@ fun TranslatorSection(
     geminiModel: GeminiModel,
     onGeminiModel: (GeminiModel) -> Unit,
     geminiTiming: PageTiming?,
-) = Column(Modifier.selectableGroup()) {
+) = Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
     val state by store.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var confirmDownload by remember { mutableStateOf(false) }
@@ -91,7 +99,7 @@ fun TranslatorSection(
     var showTest by rememberSaveable { mutableStateOf(false) }
     val size = Formatter.formatShortFileSize(context, ModelStore.SIZE)
 
-    EngineRow(TranslatorChoice.MlKit, selected, stringResource(R.string.engine_mlkit_note), onClick = { onSelect(TranslatorChoice.MlKit) })
+    EngineCard(TranslatorChoice.MlKit, R.drawable.ic_engine_fast, selected, stringResource(R.string.engine_mlkit_note), onClick = { onSelect(TranslatorChoice.MlKit) })
 
     val note = when (val now = state) {
         ModelState.Unsupported -> stringResource(R.string.hy_unsupported)
@@ -109,33 +117,26 @@ fun TranslatorSection(
         )
     }
     val canDownload = state == ModelState.Absent || state is ModelState.Failed
-    EngineRow(
-        TranslatorChoice.HyMt3, selected, note,
+    EngineCard(
+        TranslatorChoice.HyMt3, R.drawable.ic_engine_model, selected, note,
         noteIsError = state is ModelState.Failed,
-        enabled = state == ModelState.Ready || canDownload,
+        enabled = state != ModelState.Unsupported,
         // It cannot be chosen before it is on the phone, so the first tap offers the download.
-        onClick = { if (canDownload) confirmDownload = true else onSelect(TranslatorChoice.HyMt3) },
+        onClick = { if (canDownload) confirmDownload = true else if (state == ModelState.Ready) onSelect(TranslatorChoice.HyMt3) },
     ) {
-        when (state) {
-            ModelState.Unsupported -> Unit
-            ModelState.Checking -> Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-            }
-            is ModelState.Downloading -> TextButton(store::cancel) { Text(stringResource(R.string.cancel)) }
-            ModelState.Ready -> IconButton({ confirmDelete = true }) {
-                Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.pack_delete, "Hy-MT3"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            else -> IconButton({ confirmDownload = true }) {
-                Icon(painterResource(R.drawable.ic_download), stringResource(R.string.pack_download, "Hy-MT3"), tint = MaterialTheme.colorScheme.primary)
-            }
+        if (canDownload) Icon(painterResource(R.drawable.ic_download), stringResource(R.string.pack_download, "Hy-MT3"))
+    }
+    val now = state
+    if (now is ModelState.Downloading || now == ModelState.Checking) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (now is ModelState.Downloading && !now.waiting) LinearWavyProgressIndicator({ now.share }, Modifier.weight(1f))
+            else LinearWavyProgressIndicator(Modifier.weight(1f))
+            if (now is ModelState.Downloading) TextButton(store::cancel, Modifier.padding(start = 8.dp)) { Text(stringResource(R.string.cancel)) }
         }
     }
-    (state as? ModelState.Downloading)?.let { now ->
-        if (now.waiting) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
-        else LinearProgressIndicator({ now.share }, Modifier.fillMaxWidth().padding(horizontal = 20.dp))
-    }
-    if (state == ModelState.Ready) {
-        ActionRow(stringResource(R.string.test_title), stringResource(R.string.test_note)) { showTest = true }
+    if (now == ModelState.Ready) Group {
+        ActionRow(stringResource(R.string.test_title), stringResource(R.string.test_note), 0, 2) { showTest = true }
+        ActionRow(stringResource(R.string.pack_delete, "Hy-MT3"), size, 1, 2) { confirmDelete = true }
     }
 
     GeminiRows(selected, apiKey, onSelect, onSaveKey, onUseBuiltInKey, geminiModel, onGeminiModel, geminiTiming)
@@ -169,34 +170,44 @@ fun TranslatorSection(
 }
 
 @Composable
-internal fun EngineRow(
+internal fun EngineCard(
     engine: TranslatorChoice,
+    @DrawableRes icon: Int,
     selected: TranslatorChoice,
     note: String,
     noteIsError: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit,
     action: @Composable () -> Unit = {},
-) = Row(
-    Modifier
-        .fillMaxWidth()
-        .selectable(engine == selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-        .heightIn(min = 60.dp)
-        .padding(start = 20.dp, end = 8.dp),
-    verticalAlignment = Alignment.CenterVertically,
 ) {
-    RadioButton(engine == selected, onClick = null, enabled = enabled)
-    Spacer(Modifier.size(16.dp))
-    Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-        RowText(engine.title, note, noteIsError = noteIsError)
-        if (engine == selected) {
-            Text(stringResource(R.string.engine_in_use), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+    val colors = MaterialTheme.colorScheme
+    val isPicked = engine == selected
+    val corner by animateDpAsState(if (isPicked) 40.dp else 24.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "corner")
+    val container by animateColorAsState(if (isPicked) colors.picked else colors.surfaceContainerLowest, label = "container")
+    val content by animateColorAsState(if (isPicked) colors.onPicked else colors.onSurface, label = "content")
+    val shape = RoundedCornerShape(corner.coerceAtLeast(0.dp))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(container)
+            .selectable(isPicked, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.5f)
+            .heightIn(min = 80.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Badge(icon)
+        Column(Modifier.weight(1f)) {
+            Text(engine.title, color = content, style = MaterialTheme.typography.titleSmall)
+            Text(note, color = if (noteIsError) colors.error else content, style = MaterialTheme.typography.bodyMedium)
         }
+        CompositionLocalProvider(LocalContentColor provides content) { action() }
     }
-    action()
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TestSheet(store: ModelStore, test: SpeedTest, onClose: () -> Unit) {
     val state by test.state.collectAsStateWithLifecycle()
@@ -214,16 +225,16 @@ private fun TestSheet(store: ModelStore, test: SpeedTest, onClose: () -> Unit) {
         onDispose { view.keepScreenOn = false }
     }
 
-    ModalBottomSheet(onDismissRequest = { if (!running) onClose() }, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+    ModalBottomSheet(onDismissRequest = { if (!running) onClose() }, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
-            Text(stringResource(R.string.test_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.test_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             when (val now = state) {
                 TestState.Idle -> Intro(test) { store.file?.let(test::start) }
                 is TestState.Loading -> {
                     Note(stringResource(R.string.test_loading))
-                    if (now.share == 0f) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 16.dp))
-                    else LinearProgressIndicator({ now.share }, Modifier.fillMaxWidth().padding(vertical = 16.dp))
+                    if (now.share == 0f) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 16.dp))
+                    else LinearWavyProgressIndicator({ now.share }, Modifier.fillMaxWidth().padding(vertical = 16.dp))
                     OutlinedButton(test::stop) { Text(stringResource(R.string.stop_test)) }
                 }
                 is TestState.Running -> {
@@ -232,7 +243,7 @@ private fun TestSheet(store: ModelStore, test: SpeedTest, onClose: () -> Unit) {
                         style = MaterialTheme.typography.headlineMedium,
                     )
                     Note(stringResource(R.string.test_running, clock(now.passed), clock(now.total), decimal(now.temperature.toDouble())))
-                    LinearProgressIndicator({ now.passed.toFloat() / now.total }, Modifier.fillMaxWidth().padding(vertical = 16.dp))
+                    LinearWavyProgressIndicator({ now.passed.toFloat() / now.total }, Modifier.fillMaxWidth().padding(vertical = 16.dp))
                     OutlinedButton(test::stop) { Text(stringResource(R.string.stop_test)) }
                 }
                 is TestState.Interrupted -> {
