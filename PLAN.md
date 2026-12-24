@@ -192,6 +192,8 @@ Təklif: OCR-də PP-OCRv6 + ML Kit birlikdə (edildi); tərcümədə ML Kit dər
 
 **Sıra və fon (0.8.0, telefonda yoxlanmayıb):** şəkillərin yüklənməsi `document`-dən dinlənir (`window`-a bu xəbər gəlmir, ona görə ilk səhifələr gec tapılırdı). Oxuma növbəsi (`TurnQueue`) ekrandakını, sonra yuxarıdakını önə alır, sürüşdürəndə yenilənir; yükləmələr paraleldir. Rəsm üstündəki yazıda yalnız hərf və kontur silinir (`TextEraser`), altı ətrafdakı naxışla doldurulur (`Inpainter`). Yazının rəngi, konturu və əyriliyi orijinaldan götürülür. Gemini səs effektini, paltar yazısını və su nişanını `skip` ilə ayırır.
 
+**0.10.2 (telefonda yoxlanmayıb):** komiksin dili şəkillərin səsi ilə tapılır (`ComicLanguage`), `Readings.kt` söz itirmir. 30 səhifədə, saxlanmış xam oxunuşlarla ölçülüb. Berserk 76 yer: ML Kit 64, PP-OCRv6 65, Birlikdə 69-dan 73-ə. Pepper&Carrot 827 söz: 711 / 779 / 779, dəyişməyib. Səhv əlavə söz: 87 / 88 / 87, artmayıb. `LONE_LIMIT` (0.6) altında qalan 10 oxunuşun heç biri söz deyildi. Səhv yüklənən şəkil 6, 25 və 60 saniyədən sonra yenidən yoxlanır.
+
 **0.10.0 (telefonda yoxlanmayıb):** "Oxumağa davam et" siyahısı (`history/`). Siqnal əsas səhifənin komiks şəkli sorğularıdır, `PageBridge` yalnız izləyir. Səhifə kodu sorğuya şəklin nisbətini, tərəqqi xəbərinə komiks hissələrinin sayını əlavə edir. Hədd: 3 fərqli dik (nisbət 1.2+) və ya bitişik şəkil, ya da cəmi uzunluğu eninin 6 misli. Komiks tərcüməsi və ya səhifə tərcüməsi sönülüdürsə, siqnal gəlmir və səhifə yazılmır. Hər şəkli ayrı ünvanda açan saytlar da yazılmır.
 
 **Tarixçə üçün sonraya:** sevimlilər; qaldığı şəkildən davam etmək (piksel yox, neçənci şəkil kimi saxlanmalıdır); eyni manqanın bölümlərini bir sətirdə birləşdirmək və üz qabığı şəkilləri; tablar və reklam bloklayıcı.

@@ -111,6 +111,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.honya.browser.R
 import app.honya.browser.browser.BrowserController
+import app.honya.browser.browser.ComicTrouble
 import app.honya.browser.browser.PageBridge
 import app.honya.browser.browser.PageFailure
 import app.honya.browser.browser.PageProblem
@@ -148,6 +149,7 @@ fun BrowserScreen(
 ) {
     val status by bridge.status.collectAsStateWithLifecycle()
     val progress by bridge.progress.collectAsStateWithLifecycle()
+    val trouble by bridge.trouble.collectAsStateWithLifecycle()
     val rest by resting.collectAsStateWithLifecycle()
     val problem by geminiProblem.collectAsStateWithLifecycle()
     val messages = remember { SnackbarHostState() }
@@ -162,7 +164,7 @@ fun BrowserScreen(
             TopBar(browser, status, settings, onSettings)
             if (browser.showsPage) {
                 ProgressLine(progress.takeIf { status is PageStatus.Translating }, browser.progress)
-                Notice(browser.canTranslate, status, rest, problem.takeIf { settings.translator == TranslatorChoice.Gemini }, packs, onDownload)
+                Notice(browser.canTranslate, status, trouble, rest, problem.takeIf { settings.translator == TranslatorChoice.Gemini }, packs, onDownload)
                 val failure = browser.failure
                 if (failure == null) Page(browser, Modifier.weight(1f)) else FailedPage(failure, browser, Modifier.weight(1f))
             } else {
@@ -473,6 +475,7 @@ private fun PageMenu(browser: BrowserController, from: Language?, to: Language, 
 private fun Notice(
     canTranslate: Boolean,
     status: PageStatus,
+    trouble: ComicTrouble?,
     rest: Rest?,
     problem: GeminiProblem?,
     packs: Map<Language, PackState>,
@@ -485,6 +488,12 @@ private fun Notice(
         PackState.NeedsWifi in states -> stringResource(R.string.pack_needs_wifi)
         PackState.Failed in states -> stringResource(R.string.pack_failed)
         missing.isNotEmpty() -> stringResource(R.string.need_packs, missing.joinToString { it.nativeName })
+        trouble != null -> stringResource(
+            when (trouble) {
+                ComicTrouble.NotLoaded -> R.string.comics_not_loaded
+                ComicTrouble.NoLanguage -> R.string.comics_no_language
+            },
+        )
         status is PageStatus.SameLanguage -> stringResource(R.string.same_language, status.language.nativeName)
         status == PageStatus.Unsupported -> stringResource(R.string.unsupported_language)
         status is PageStatus.Translating && problem != null -> stringResource(

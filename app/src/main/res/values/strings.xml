@@ -175,6 +175,8 @@
     <string name="download">Download</string>
     <string name="same_language">This page is already in %1$s.</string>
     <string name="unsupported_language">Hoonya can’t translate this page’s language yet.</string>
+    <string name="comics_not_loaded">The comic pictures did not load. Reload the page to try again.</string>
+    <string name="comics_no_language">The language was not recognised. Choose the source language in the settings.</string>
     <string name="webview_old">Update Android System WebView in the Play Store to translate pages.</string>
     <string name="no_downloads">Hoonya can’t download files yet. Use “Open in another browser”.</string>
     <string name="no_app">No app can open this link.</string>

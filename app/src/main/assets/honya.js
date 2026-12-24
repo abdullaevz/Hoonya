@@ -46,6 +46,7 @@
   const PICTURE_WEIGHT = 20;
   let progressTimer = 0;
   let lastProgress = '';
+  let stuckSince = 0;
   const countProgress = () => {
     progressTimer = 0;
     let done = 0;
@@ -57,10 +58,16 @@
     const pictures = comics.count();
     done += pictures.done * PICTURE_WEIGHT;
     total += pictures.total * PICTURE_WEIGHT;
-    const now = `${done}/${total}/${pictures.total}`;
+    // The next picture may just be arriving, so a trouble has to last before the reader is told.
+    if (!pictures.trouble) stuckSince = 0;
+    else if (!stuckSince) stuckSince = performance.now();
+    const isLasting = stuckSince && performance.now() - stuckSince >= 3000;
+    if (stuckSince && !isLasting) setTimeout(progressChanged, 3100);
+    const trouble = isLasting ? pictures.trouble : '';
+    const now = `${done}/${total}/${pictures.pics}/${trouble}`;
     if (now === lastProgress) return;
     lastProgress = now;
-    post({ k: 'prog', done, total, pics: pictures.total });
+    post({ k: 'prog', done, total, pics: pictures.pics, trouble });
   };
   const progressChanged = () => { if (!progressTimer) progressTimer = setTimeout(countProgress, 200); };
 

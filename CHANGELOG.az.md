@@ -4,6 +4,23 @@
 
 Ən yeni versiya yuxarıdadır. Commit göstərilməyən versiyalar ayrıca saxlanmayıb, dəyişiklikləri növbəti commit-in içindədir.
 
+## 0.10.2
+
+*24 dekabr 2026*
+
+**Komiksin dilinin tanınması**
+- Bütün bölüm üçün artıq bir şəkil qərar vermir. İlk şəkillərin hər birinin yazısı qədər səsi var, kifayət qədər yazısı olan ikisi razılaşanda yoxlama dayanır.
+- Dil bilinməmiş buraxılan şəkillər sonra tərcümə olunur.
+
+**"Birlikdə" oxuma**
+- Yalnız bir oxuyucunun düz oxuduğu söz itmir. 30 sınaq səhifəsində bu 4 dəfə baş verirdi, indi heç vaxt, səhv sözlər də artmayıb.
+- PP-OCRv6 komiks şriftində U hərfini tez-tez LI, UI və ya L oxuyur. ML Kit sözü təsdiqləyəndə düzəldilir.
+- İki balonun üstündən keçən bir sətir aralıqdan kəsilir. Balona ikinci baxış söz itirə bilməz.
+
+**Tərəqqi xətti**
+- Yüklənməyən şəkil artan fasilələrlə ən çox 3 dəfə yenidən yoxlanır və bitmiş sayılmır. 429 və ya 503 cavabı verən sayt bir müddət rahat buraxılır.
+- Heç nə tərcümə olunmayanda bildiriş səbəbi yazır: şəkillər yüklənməyib və ya dil tanınmayıb.
+
 ## 0.10.1
 
 *24 dekabr 2026*

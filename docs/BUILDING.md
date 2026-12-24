@@ -70,10 +70,10 @@ Kotlin tests:
 .\gradlew.bat testDebugUnitTest
 ```
 
-Tests for placing links, which need Node.js:
+Tests for the page scripts, which need Node.js:
 
 ```powershell
-node --test app/src/test/js/links.test.mjs
+node --test app/src/test/js/links.test.mjs app/src/test/js/comics.test.mjs
 ```
 
 | Test | What it checks |
@@ -89,6 +89,7 @@ node --test app/src/test/js/links.test.mjs
 | `GeminiTest` | requests, answers, groups and backup models |
 | `ProgressTest` | the progress line |
 | `PageFailureTest` | why a page did not open |
+| `ComicLanguageTest` | which language a comic is in |
 | `ReadingTest` | what gets into the reading list |
 | `StringsTest` | that the three menu languages have the same texts |
 

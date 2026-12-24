@@ -61,6 +61,9 @@ class PictureStore(private val userAgent: () -> String) {
 
     private val downloads = ConcurrentHashMap<String, Any>()
 
+    /** Sites that asked for fewer requests, and until when they are left alone. */
+    private val resting = ConcurrentHashMap<String, Long>()
+
     fun get(url: String, origin: String): Picture {
         val key = "$origin|$url"
         // Two parts of one picture must not download it twice.
@@ -82,6 +85,7 @@ class PictureStore(private val userAgent: () -> String) {
             if (!sameOrigin && InetAddress.getAllByName(url.host).any { it.isLoopbackAddress || it.isSiteLocalAddress || it.isLinkLocalAddress }) {
                 throw IOException("local address")
             }
+            if (System.nanoTime() - (resting[url.host] ?: Long.MIN_VALUE.shr(1)) < 0) throw IOException("the site asked to wait")
             val connection = url.openConnection() as HttpURLConnection
             try {
                 connection.instanceFollowRedirects = false
@@ -97,6 +101,10 @@ class PictureStore(private val userAgent: () -> String) {
                 if (code in 300..399) {
                     url = URL(url, connection.getHeaderField("Location") ?: throw IOException("bad redirect"))
                     return@repeat
+                }
+                if (code == 429 || code == 503) {
+                    val wait = connection.getHeaderField("Retry-After")?.trim()?.toLongOrNull() ?: 20
+                    resting[url.host] = System.nanoTime() + wait.coerceIn(5, 120) * 1_000_000_000
                 }
                 if (code != 200) throw IOException("status $code")
                 return connection.inputStream.use { input ->

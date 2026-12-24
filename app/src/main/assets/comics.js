@@ -7,6 +7,7 @@ const createComics = (post, isGoingDown, onProgress) => {
   const active = new Map(); // request id -> { id, page, part, share }
   let nextId = 1;
   let timer = 0;
+  const RETRY_AFTER = [6000, 25000, 60000]; // a picture that failed is asked for this often again, and less and less
 
   const isComic = (img) => {
     if (!img.isConnected || !img.complete || img.naturalWidth < 300) return false;
@@ -35,7 +36,7 @@ const createComics = (post, isGoingDown, onProgress) => {
     if (!isComic(img)) return;
     const ratio = img.naturalHeight / img.naturalWidth;
     const count = ratio <= 2 ? 1 : Math.ceil(ratio / PART_RATIO);
-    const parts = Array.from({ length: count }, (_, i) => ({ top: i / count, bottom: (i + 1) / count, asked: false, done: false }));
+    const parts = Array.from({ length: count }, (_, i) => ({ top: i / count, bottom: (i + 1) / count, asked: false, done: false, tries: 0, trouble: '' }));
     pages.set(img, { img, src: img.currentSrc, parts, layer: null });
     sizes.observe(img);
     onProgress();
@@ -264,8 +265,16 @@ const createComics = (post, isGoingDown, onProgress) => {
     }
     if (message.more) request.share = message.share;
     else {
-      part.done = true;
       active.delete(request.id);
+      if (message.failed && part.tries < RETRY_AFTER.length) {
+        setTimeout(() => {
+          if (pages.get(page.img) !== page || cfg.imgKey !== key) return;
+          part.asked = false;
+          schedule();
+        }, RETRY_AFTER[part.tries++]);
+      } else if (message.failed) part.trouble = 'load';
+      else if (message.unknown) part.trouble = 'lang';
+      else part.done = true;
       schedule();
     }
     onProgress();
@@ -289,7 +298,7 @@ const createComics = (post, isGoingDown, onProgress) => {
       for (const page of pages.values()) {
         if (page.layer) page.layer.remove();
         page.layer = null;
-        page.parts.forEach((part) => { part.asked = false; part.done = false; });
+        page.parts.forEach((part) => { part.asked = false; part.done = false; part.tries = 0; part.trouble = ''; });
       }
       active.clear();
     }
@@ -299,26 +308,46 @@ const createComics = (post, isGoingDown, onProgress) => {
     schedule();
   };
 
-  // Every part of every comic picture that has loaded, also far below the screen.
+  // Pictures the browser itself could not load, if they stand where the comic is.
+  const broken = () => {
+    const lost = [...document.images].filter((img) => img.complete && !img.naturalWidth && /^http/.test(img.currentSrc || img.src));
+    if (!lost.length) return 0;
+    const rowOf = (img) => (img.parentElement && img.parentElement.children.length > 1 ? img.parentElement : img.parentElement && img.parentElement.parentElement);
+    const rows = new Set([...pages.keys()].map(rowOf));
+    return lost.filter((img) => rows.has(rowOf(img)) || (!pages.size && lost.filter((other) => rowOf(other) === rowOf(img)).length >= 3)).length;
+  };
+
+  // Every part of every comic picture that has loaded, also far below the screen. [trouble] tells why
+  // nothing at all was translated, once there is nothing left to try.
   const count = () => {
     let done = 0;
     let total = 0;
-    if (!cfg.img) return { done, total };
+    if (!cfg.img) return { done, total, pics: 0, trouble: '' };
+    const troubles = { load: broken(), lang: 0 };
+    let isWaiting = false;
+    let isShown = false;
     const shares = new Map([...active.values()].map((request) => [request.part, request.share]));
     for (const page of pages.values()) {
       if (!page.img.isConnected || !page.img.getBoundingClientRect().height) continue;
+      if (page.layer) isShown = true;
       for (const part of page.parts) {
         total++;
+        if (part.trouble) troubles[part.trouble]++;
+        else if (!part.done) isWaiting = true;
         if (part.done) done++;
         else done += Math.min(shares.get(part) || 0, 0.95);
       }
     }
-    return { done, total };
+    const pics = total;
+    const isStuck = !isWaiting && !isShown && document.readyState === 'complete' && troubles.load + troubles.lang > 0;
+    return { done, total: total + broken(), pics, trouble: !isStuck ? '' : troubles.load >= troubles.lang ? 'load' : 'lang' };
   };
 
   const start = () => {
     // The load of a picture is announced to the document, never to the window.
     document.addEventListener('load', (event) => { if (event.target.tagName === 'IMG') { consider(event.target); placeAll(); } }, true);
+    document.addEventListener('error', (event) => { if (event.target.tagName === 'IMG') onProgress(); }, true);
+    addEventListener('load', onProgress);
     addEventListener('scroll', schedule, { passive: true, capture: true });
     if (document.body) sizes.observe(document.body);
     scan(document);

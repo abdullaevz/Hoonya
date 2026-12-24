@@ -73,7 +73,7 @@ Kotlin testləri:
 Link yerləşdirmə testləri, Node.js lazımdır:
 
 ```powershell
-node --test app/src/test/js/links.test.mjs
+node --test app/src/test/js/links.test.mjs app/src/test/js/comics.test.mjs
 ```
 
 | Test | Nəyi yoxlayır |
@@ -89,6 +89,7 @@ node --test app/src/test/js/links.test.mjs
 | `GeminiTest` | sorğu, cavab, qruplar və ehtiyat modellər |
 | `ProgressTest` | tərəqqi xətti |
 | `PageFailureTest` | səhifənin açılmama səbəbi |
+| `ComicLanguageTest` | komiksin dilinin tapılması |
 | `ReadingTest` | oxuma siyahısına nə düşür |
 | `StringsTest` | üç menyu dilində mətnlərin eyni olması |
 

@@ -3,6 +3,7 @@ package app.honya.browser.browser
 import android.util.Base64
 import android.util.Log
 import androidx.webkit.JavaScriptReplyProxy
+import app.honya.browser.comics.ComicLanguage
 import app.honya.browser.comics.ComicTranslator
 import app.honya.browser.comics.PicturePart
 import app.honya.browser.comics.PictureStore
@@ -38,6 +39,9 @@ sealed interface PageStatus {
     data object Unsupported : PageStatus
 }
 
+/** Why no picture of a comic could be translated. */
+enum class ComicTrouble { NotLoaded, NoLanguage }
+
 /**
  * The finished share of a page's translation, or null when there is nothing to translate. The page
  * counts its own texts and pictures, so this works the same for every engine.
@@ -63,7 +67,7 @@ class PageBridge(
 ) {
     private inner class Frame(val proxy: JavaScriptReplyProxy, val isMain: Boolean, val origin: String) {
         var detection: Detection? = null
-        var comics: Detection? = null
+        val language = ComicLanguage()
 
         /** The languages and engine its texts are being translated with. */
         var work = ""
@@ -89,6 +93,11 @@ class PageBridge(
     /** See [shareOf]. Only the page itself counts, not the ads and other frames inside it. */
     val progress = _progress.asStateFlow()
 
+    private val _trouble = MutableStateFlow<ComicTrouble?>(null)
+
+    /** Only set when the page is through with all pictures and none has a translation. */
+    val trouble = _trouble.asStateFlow()
+
     fun update(settings: Settings, packs: Map<Language, PackState>) {
         this.settings = settings
         this.packs = packs
@@ -102,6 +111,7 @@ class PageBridge(
         frames.clear()
         _status.value = PageStatus.Idle
         _progress.value = null
+        _trouble.value = null
     }
 
     fun onMessage(data: String?, origin: String, isMainFrame: Boolean, proxy: JavaScriptReplyProxy) {
@@ -128,6 +138,11 @@ class PageBridge(
             "prog" -> if (frame.isMain) {
                 _progress.value = shareOf(message.optDouble("done"), message.optDouble("total"))
                 watcher?.onPicturesLeft(message.optInt("pics"))
+                _trouble.value = when (message.optString("trouble")) {
+                    "load" -> ComicTrouble.NotLoaded
+                    "lang" -> ComicTrouble.NoLanguage
+                    else -> null
+                }
             }
         }
     }
@@ -203,6 +218,9 @@ class PageBridge(
                         }
                         withContext(Dispatchers.Main) { frame.send(step) }
                     }
+                } else if (from == null && frame.language.sampleOf(nameOf(part))?.isWordless != true) {
+                    // The page asks again when the language is known, because the key changes then.
+                    reply.put("unknown", true)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -212,6 +230,7 @@ class PageBridge(
                 if (shown == 0) reply.put("failed", true)
             } catch (_: OutOfMemoryError) {
                 // The balloons that are ready stay.
+                if (shown == 0) reply.put("failed", true)
             }
             frame.pictures.remove(id)
             frame.send(reply)
@@ -227,17 +246,20 @@ class PageBridge(
         below = message.optString("below").takeUnless { message.isNull("below") },
     )
 
-    /** Asks each picture in turn until one has enough text to tell the language. */
+    private fun nameOf(part: PicturePart) = "${part.url}#${part.top}"
+
+    /** Looks at one picture after another until the language is certain, see [ComicLanguage]. */
     private suspend fun comicSource(frame: Frame, part: PicturePart, position: ComicTranslator.Position): Language? {
         settings.direction.source?.let { return it }
-        // Several pictures can arrive together, and the first one answers for all.
+        val language = frame.language
+        // Several pictures can arrive together. Once the language is certain, the others need no look.
         frame.detecting.withLock {
-            if (frame.comics == null || frame.comics == Detection.Unknown) {
-                frame.comics = comics.detectLanguage(part, frame.origin, settings.readerChoice, position)
-                configure(frame)
+            if (language.needsLook(nameOf(part))) {
+                val sample = comics.detectLanguage(part, frame.origin, settings.readerChoice, position, language.scraps)
+                if (language.add(nameOf(part), sample)) configure(frame)
             }
         }
-        return (frame.comics as? Detection.Found)?.language
+        return language.current
     }
 
     private fun keepPixels(frame: Frame, message: JSONObject) {
@@ -247,10 +269,10 @@ class PageBridge(
     }
 
     private fun comicKey(frame: Frame): String {
-        val from = settings.direction.source ?: (frame.comics as? Detection.Found)?.language
-        // The key changes when a missing pack arrives or another reader is chosen, so the page asks again.
+        val from = settings.direction.source ?: frame.language.current
+        // The key changes when a missing pack arrives, another reader is chosen or the language turns out to be another one, so the page asks again.
         val missing = listOfNotNull(from, settings.direction.target).count { !isReady(it) }
-        return "${settings.direction.source?.code}>${settings.direction.target.code}#$missing#${settings.readerChoice}#${settings.readingDirection}#${settings.translator}#${settings.geminiModel}"
+        return "${settings.direction.source?.code}>${settings.direction.target.code}#$missing#${frame.language.round}#${settings.readerChoice}#${settings.readingDirection}#${settings.translator}#${settings.geminiModel}"
     }
 
     /** Language packs belong to ML Kit. Other engines know all languages by themselves. */
@@ -296,7 +318,7 @@ class PageBridge(
                 .put("flight", comics.partsAtOnce),
         )
         if (!frame.isMain) return
-        val comic = (frame.comics as? Detection.Found)?.language?.takeIf { showComics && it != to }
+        val comic = frame.language.current?.takeIf { showComics && it != to }
         val missingForComic = listOfNotNull(comic, to).filterNot(::isReady)
         _status.value = when {
             !settings.autoTranslate -> PageStatus.Idle

@@ -4,6 +4,23 @@
 
 Newest version first. Versions without a commit were not saved separately, and their changes are part of the next commit.
 
+## 0.10.2
+
+*24 December 2026*
+
+**Detecting the language of a comic**
+- One picture no longer decides for the whole chapter. Each of the first pictures has a vote as large as its text, and looking stops when two with enough text agree.
+- Pictures skipped before the language was known are translated afterwards.
+
+**Reading with both readers**
+- Words that only one reader got right are no longer lost. On the 30 test pages that happened 4 times and now never, with no added misreadings.
+- PP-OCRv6 often reads a U in comic lettering as LI, UI or L. It is corrected when ML Kit confirms the word.
+- One line across two balloons is cut at the gap. A second look at a balloon may not drop words.
+
+**Progress line**
+- A picture that does not load is tried up to 3 more times, with growing pauses, and does not count as finished. A site that answers 429 or 503 is left alone for a while.
+- When nothing could be translated, a notice says whether the pictures did not load or the language was not recognised.
+
 ## 0.10.1
 
 *24 December 2026*

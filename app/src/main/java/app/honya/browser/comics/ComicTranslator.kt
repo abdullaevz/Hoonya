@@ -51,7 +51,7 @@ class ComicTranslator(
         withContext(Dispatchers.Default) { reader.warmUp(language, choice) }
 
     /** Looks at the picture itself: a page in one language often shows comics in another. */
-    suspend fun detectLanguage(part: PicturePart, origin: String, choice: ReaderChoice, position: Position): Detection = withContext(Dispatchers.Default) {
+    suspend fun detectLanguage(part: PicturePart, origin: String, choice: ReaderChoice, position: Position, scraps: String): LanguageSample = withContext(Dispatchers.Default) {
         load(part, origin)
         oneAtATime.take(position::rank) {
             val column = compose(part, origin)
@@ -61,12 +61,16 @@ class ComicTranslator(
             val kana = text.count { it in '\u3041'..'\u30fa' }
             val ideographs = text.count { Character.isIdeographic(it.code) }
             val latin = text.count { it.isLetter() && it.code < 0x250 }
-            when {
+            val detection = when {
                 kana + ideographs > latin && kana >= 4 -> Detection.Found(Language.Japanese)
                 kana + ideographs > latin && ideographs >= 6 -> Detection.Found(Language.Chinese)
                 latin >= 15 -> detector.detect(text.lowercase(Locale.ROOT), "")
+                // A few words on each of several pictures can tell together.
+                latin > 0 && latin + scraps.count(Char::isLetter) >= 15 ->
+                    detector.detect("$scraps\n$text".lowercase(Locale.ROOT), "").takeIf { it is Detection.Found } ?: Detection.Unknown
                 else -> Detection.Unknown
             }
+            LanguageSample(detection, kana + ideographs + latin, text)
         }
     }
 
@@ -252,9 +256,7 @@ class ComicTranslator(
         val single = if (choice == ReaderChoice.Both) ReaderChoice.MlKit else choice
         val again = groupIntoBalloons(reader.read(simplified, from, single), from).maxByOrNull { group -> group.lines.sumOf { it.text.length } }
             ?: return balloon
-        val before = balloon.lines.sumOf { it.text.length }
-        val after = again.lines.sumOf { it.text.length }
-        return if (after >= before * 0.7 && again.confidence > balloon.confidence) again else balloon
+        return if (isBetterReading(again.lines, balloon.lines)) again else balloon
     }
 
     /** Words on clothes and signs, and big sound effects, are part of the drawing. */
