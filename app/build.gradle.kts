@@ -19,8 +19,8 @@ android {
         applicationId = "app.honya.browser"
         minSdk = 26
         targetSdk = 37
-        versionCode = 20
-        versionName = "0.10.2"
+        versionCode = 21
+        versionName = "0.10.3"
         buildConfigField("String", "GEMINI_API_KEY", "\"${geminiApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
 
         externalNativeBuild {

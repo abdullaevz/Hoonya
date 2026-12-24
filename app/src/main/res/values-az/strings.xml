@@ -61,11 +61,11 @@
     <string name="gemini_key_wrong">Google bu açarı qəbul etmədi.</string>
     <string name="gemini_key_offline">Google ilə əlaqə alınmadı. Yenidən yoxla.</string>
     <string name="gemini_key_reset">Tətbiqdəki açara qayıt</string>
-    <string name="gemini_problem_key">Google, Gemini açarını qəbul etmir. ML Kit tərcümə edir. Açarı ayarlardan dəyiş.</string>
-    <string name="gemini_problem_limit">Gemini-nin dəqiqəlik pulsuz limiti doldu. Yer açılana qədər ML Kit tərcümə edir.</string>
-    <string name="gemini_problem_day_limit">Bugünkü pulsuz Gemini sorğuları bitdi. Əvəzinə ML Kit tərcümə edir.</string>
-    <string name="gemini_problem_busy">Gemini indi çox yüklüdür. Bu müddətdə ML Kit tərcümə edir.</string>
-    <string name="gemini_problem_offline">Gemini ilə əlaqə yoxdur. Bu müddətdə ML Kit tərcümə edir.</string>
+    <string name="gemini_problem_key">Google, Gemini açarını qəbul etmir. Açarı ayarlardan dəyiş.</string>
+    <string name="gemini_problem_limit">Gemini-nin dəqiqəlik pulsuz limiti doldu.</string>
+    <string name="gemini_problem_day_limit">Bugünkü pulsuz Gemini sorğuları bitdi.</string>
+    <string name="gemini_problem_busy">Gemini indi çox yüklüdür.</string>
+    <string name="gemini_problem_offline">Gemini ilə əlaqə yoxdur.</string>
 
     <string name="packs">Dil paketləri</string>
     <string name="packs_note">Google ML Kit üçün lazımdır. Hər paket təxminən 30 MB-dır və bir dəfə yüklənir.</string>
@@ -86,9 +86,9 @@
     <string name="translation_running">Səhifə tərcümə olunur</string>
     <string name="translation_done">Tərcümə bitdi</string>
     <string name="page_loading">Səhifə açılır</string>
-    <string name="rest_hot">Telefon qızıb, Hy-MT3 dincəlir. Dil paketləri hazırdırsa, əvəzinə ML Kit tərcümə edir.</string>
-    <string name="rest_battery">Batareya azdır, Hy-MT3 dincəlir. Dil paketləri hazırdırsa, əvəzinə ML Kit tərcümə edir.</string>
-    <string name="rest_broken">Hy-MT3 işə düşmədi. Dil paketləri hazırdırsa, əvəzinə ML Kit tərcümə edir.</string>
+    <string name="rest_hot">Telefon qızıb, Hy-MT3 dincəlir.</string>
+    <string name="rest_battery">Batareya azdır, Hy-MT3 dincəlir.</string>
+    <string name="rest_broken">Hy-MT3 işə düşmədi.</string>
     <string name="hy_absent">Yüklənməyib, %1$s</string>
     <string name="hy_downloading">Yüklənir, %2$s həcmin %1$d%%-i</string>
     <string name="hy_waiting">Şəbəkə gözlənilir</string>
@@ -179,4 +179,15 @@
     <string name="webview_old">Səhifələri tərcümə etmək üçün Play Store-dan Android System WebView-u yenilə.</string>
     <string name="no_downloads">Hoonya hələ fayl yükləyə bilmir. “Başqa brauzerdə aç” seçimindən istifadə et.</string>
     <string name="no_app">Bu linki aça biləcək tətbiq yoxdur.</string>
+
+    <string name="mlkit_stands_in">Bu müddətdə ML Kit tərcümə edir.</string>
+    <string name="mlkit_needs_packs">Davam etmək üçün dil paketi lazımdır: %1$s</string>
+    <string name="model_minute_used">%1$s üçün dəqiqəlik limit doldu. %2$s tərcümə edir.</string>
+    <string name="model_day_used">%1$s üçün günlük limit bitdi. %2$s tərcümə edir.</string>
+    <string name="pack_needs_wifi_here">Paket Wi-Fi gözləyir. Şəbəkəyə qoşul və ya ayarlarda mobil internetə icazə ver.</string>
+    <string name="page_stopped_title">Səhifə dayandı</string>
+    <string name="page_crashed">%1$s səhifəsində xəta baş verdi. Yenə dayansa, başqa səhifə yoxla.</string>
+    <string name="page_out_of_memory">Telefonun yaddaşı çatmadı, Android səhifəni bağladı. Başqa tətbiqləri bağlamaq kömək edə bilər.</string>
+    <string name="open_again">Yenidən aç</string>
+    <string name="close">Bağla</string>
 </resources>

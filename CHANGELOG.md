@@ -4,6 +4,16 @@
 
 Newest version first. Versions without a commit were not saved separately, and their changes are part of the next commit.
 
+## 0.10.3
+
+*24 December 2026*
+
+- When Gemini or Hy-MT3 stops working and ML Kit lacks a language pack, the notice says both and offers the download. Before, it claimed that ML Kit was translating.
+- Balloons that nobody could translate are tried again once the pack has arrived. Pages that are finished stay as they are.
+- No pack is asked for while Gemini translates a comic, also when the source language is chosen by hand.
+- When a page stops, a card says so and why, with a way to open it again or go back. Before, the app silently returned to the start page.
+- When the chosen Gemini model reaches its limit, a short notice names the model that took over, once for each model and limit.
+
 ## 0.10.2
 
 *24 December 2026*

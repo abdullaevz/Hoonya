@@ -5,7 +5,9 @@ import app.honya.browser.gemini.GeminiModel
 import app.honya.browser.gemini.GeminiProblem
 import app.honya.browser.gemini.GeminiPrompt
 import app.honya.browser.gemini.GeminiTranslator
+import app.honya.browser.gemini.LimitKind
 import app.honya.browser.gemini.ModelQuota
+import app.honya.browser.gemini.ModelSwitch
 import app.honya.browser.gemini.Reply
 import app.honya.browser.translate.Language.Turkish
 import app.honya.browser.translate.SceneLine
@@ -164,6 +166,55 @@ class GeminiTest {
         gemini.model = GeminiModel.Helium
         repeat(5) { gemini.page(it, true, "yes") }
         assertEquals(List(4) { GeminiModel.Helium.id } + GeminiModel.FlashLite31.id, sent.map { it.model })
+    }
+
+    @Test fun tellsOnceThatAnotherModelTookOverAfterALimit() = runBlocking {
+        var isUsedUp = true
+        val gemini = gemini { request, onPiece ->
+            if (isUsedUp && request.model == GeminiModel.Helium.id) Reply(429, "RequestsPerDayPerModel") else answerAll(request, onPiece)
+        }
+        gemini.model = GeminiModel.Helium
+        gemini.page(0, true, "yes")
+        assertEquals(ModelSwitch(GeminiModel.Helium, GeminiModel.FlashLite31, LimitKind.Day), gemini.switch.value)
+        gemini.dismissSwitch()
+        repeat(3) { gemini.page(it + 1, true, "yes") }
+        assertNull(gemini.switch.value)
+        // Another key has limits of its own.
+        gemini.reset()
+        gemini.page(5, true, "yes")
+        assertEquals(LimitKind.Day, gemini.switch.value?.limit)
+        // The chosen model works again, so there is nothing left to say.
+        isUsedUp = false
+        gemini.reset()
+        gemini.page(6, true, "yes")
+        assertNull(gemini.switch.value)
+    }
+
+    @Test fun theMinuteCountsAsALimitOfItsOwn() = runBlocking {
+        val gemini = gemini { request, onPiece -> answerAll(request, onPiece) }
+        gemini.model = GeminiModel.Helium
+        repeat(4) { gemini.page(it, true, "yes") }
+        assertNull(gemini.switch.value)
+        gemini.page(4, true, "yes")
+        assertEquals(ModelSwitch(GeminiModel.Helium, GeminiModel.FlashLite31, LimitKind.Minute), gemini.switch.value)
+        gemini.model = GeminiModel.Standard
+        assertNull(gemini.switch.value)
+    }
+
+    @Test fun aFasterBackupOrABusyModelIsNoNews() = runBlocking {
+        val slow = gemini { request, onPiece -> if (request.model == GeminiModel.FlashLite31.id) awaitCancellation() else answerAll(request, onPiece) }
+        slow.page(0, true, "yes")
+        assertEquals(GeminiModel.FlashLite35, slow.timing.value?.model)
+        assertNull(slow.switch.value)
+        val busy = gemini { request, onPiece -> if (request.model == GeminiModel.FlashLite31.id) Reply(503, "") else answerAll(request, onPiece) }
+        repeat(2) { busy.page(it, true, "yes") }
+        assertNull(busy.switch.value)
+        // Its last free request of the minute, answered late: slow, but not used up.
+        val last = gemini { request, onPiece -> if (sent.count { it.model == GeminiModel.Helium.id } == 4 && request.model == GeminiModel.Helium.id) awaitCancellation() else answerAll(request, onPiece) }
+        sent.clear()
+        last.model = GeminiModel.Helium
+        repeat(4) { last.page(it, true, "yes") }
+        assertNull(last.switch.value)
     }
 
     @Test fun staysBelowTheLimitPerMinute() {

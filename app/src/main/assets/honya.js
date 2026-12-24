@@ -307,7 +307,7 @@
     const batch = inFlight.get(message.id);
     if (!batch) return;
     const unit = batch[message.i];
-    if (unit) unit.done = true;
+    if (unit) { unit.done = true; unit.failed = !message.out; }
     progressChanged();
     // A null result means it failed, and the original stays.
     if (unit && message.out && unit.key === cfg.key && owned.get(unit.nodes[0]) === unit) {
@@ -360,6 +360,13 @@
     queuePump();
   };
 
+  // A language pack has arrived, so what failed without it gets another try.
+  const again = () => {
+    comics.again();
+    for (const unit of units) if (unit.failed && unit.result === null) { unit.asked = unit.done = unit.failed = false; near.add(unit); }
+    queuePump();
+  };
+
   const mutations = new MutationObserver((records) => {
     for (const record of records) {
       if (record.type === 'characterData') {
@@ -382,6 +389,7 @@
     if (message.k === 'cfg') configure(message);
     else if (message.k === 'tr') receive(message);
     else if (message.k === 'img') comics.receive(message);
+    else if (message.k === 'again') again();
   };
 
   const start = () => {

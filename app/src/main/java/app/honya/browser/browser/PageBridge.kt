@@ -15,6 +15,7 @@ import app.honya.browser.translate.Language
 import app.honya.browser.translate.LanguageDetector
 import app.honya.browser.translate.PackState
 import app.honya.browser.translate.PageTranslator
+import app.honya.browser.translate.TranslatorChoice
 import app.honya.browser.translate.isUsable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +34,8 @@ import org.json.JSONObject
 
 sealed interface PageStatus {
     data object Idle : PageStatus
-    data class Translating(val from: Language, val to: Language) : PageStatus
+    /** [lacksForMlKit] are the packs without which ML Kit cannot stand in for the chosen engine. */
+    data class Translating(val from: Language, val to: Language, val lacksForMlKit: List<Language> = emptyList()) : PageStatus
     data class NeedsPacks(val languages: List<Language>) : PageStatus
     data class SameLanguage(val language: Language) : PageStatus
     data object Unsupported : PageStatus
@@ -69,6 +71,9 @@ class PageBridge(
         var detection: Detection? = null
         val language = ComicLanguage()
 
+        /** A picture with words was found, so this is a comic whatever the page around it is. */
+        var hasComic = false
+
         /** The languages and engine its texts are being translated with. */
         var work = ""
         val texts = SupervisorJob(jobs)
@@ -99,9 +104,12 @@ class PageBridge(
     val trouble = _trouble.asStateFlow()
 
     fun update(settings: Settings, packs: Map<Language, PackState>) {
+        val hasNewPack = packs.any { (language, state) -> state.isUsable && !this.packs[language].isUsable }
         this.settings = settings
         this.packs = packs
         frames.forEach(::configure)
+        // What nobody could translate without the pack is tried once more. The rest of the page stays.
+        if (hasNewPack) frames.forEach { it.send(JSONObject().put("k", "again")) }
     }
 
     /** Call when the main frame leaves its page. */
@@ -204,7 +212,8 @@ class PageBridge(
                 val from = comicSource(frame, part, position)
                 val ready = from != null && from != to && listOf(from, to).all(::isReady)
                 if (ready) {
-                    comics.translate(part, next, position, frame.origin, from!!, to, ReadingStyle(settings.readerChoice, settings.readingDirection)) { share, patch ->
+                    val got = comics.translate(part, next, position, frame.origin, from!!, to, ReadingStyle(settings.readerChoice, settings.readingDirection)) { share, patch ->
+                        if (!frame.hasComic) withContext(Dispatchers.Main) { frame.hasComic = true; showStatus(frame) }
                         val step = JSONObject().put("k", "img").put("id", id).put("more", true).put("share", share)
                         if (patch != null) {
                             shown++
@@ -218,6 +227,7 @@ class PageBridge(
                         }
                         withContext(Dispatchers.Main) { frame.send(step) }
                     }
+                    if (got < 1) reply.put("got", got)
                 } else if (from == null && frame.language.sampleOf(nameOf(part))?.isWordless != true) {
                     // The page asks again when the language is known, because the key changes then.
                     reply.put("unknown", true)
@@ -234,8 +244,12 @@ class PageBridge(
             }
             frame.pictures.remove(id)
             frame.send(reply)
+            showStatus(frame)
         }
-        if (job.isActive) frame.pictures[id] = job
+        if (job.isActive) {
+            frame.pictures[id] = job
+            showStatus(frame)
+        }
     }
 
     private fun partOf(message: JSONObject) = PicturePart(
@@ -317,18 +331,31 @@ class PageBridge(
                 .put("imgKey", pictureWork)
                 .put("flight", comics.partsAtOnce),
         )
+        showStatus(frame)
+    }
+
+    private fun showStatus(frame: Frame) {
         if (!frame.isMain) return
-        val comic = frame.language.current?.takeIf { showComics && it != to }
+        val from = sourceFor(frame)
+        val to = settings.direction.target
+        val missing = listOfNotNull(from, to).filterNot(::isReadyForPages)
+        val on = settings.autoTranslate && from != null && from != to && missing.isEmpty()
+        val showComics = settings.autoTranslate && settings.translateComics
+        val comic = (frame.language.current ?: settings.direction.source?.takeIf { frame.hasComic })?.takeIf { showComics && it != to }
+        fun translating(from: Language) =
+            PageStatus.Translating(from, to, if (settings.translator == TranslatorChoice.MlKit) emptyList() else listOf(from, to).filterNot { packs[it].isUsable })
         val missingForComic = listOfNotNull(comic, to).filterNot(::isReady)
         _status.value = when {
             !settings.autoTranslate -> PageStatus.Idle
             comic != null && missingForComic.isNotEmpty() -> PageStatus.NeedsPacks(missingForComic)
-            comic != null && !on -> PageStatus.Translating(comic, to)
+            comic != null && !on -> translating(comic)
             settings.direction.source == null && frame.detection == Detection.Unsupported -> PageStatus.Unsupported
             from == null -> PageStatus.Idle
             from == to -> PageStatus.SameLanguage(to)
+            // Gemini may just be finding out that this is a comic, and for that it needs no pack.
+            missing.isNotEmpty() && showComics && !settings.translator.needsPacks && frame.pictures.isNotEmpty() -> translating(from)
             missing.isNotEmpty() -> PageStatus.NeedsPacks(missing)
-            else -> PageStatus.Translating(from, to)
+            else -> translating(comic ?: from)
         }
     }
 

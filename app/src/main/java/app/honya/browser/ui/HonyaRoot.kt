@@ -70,6 +70,8 @@ fun HonyaRoot(model: HonyaViewModel, browser: BrowserController) {
                 bridge = model.bridge,
                 resting = model.hy.rest,
                 geminiProblem = model.gemini.problem,
+                modelSwitch = model.gemini.switch,
+                onSwitchSeen = model.gemini::dismissSwitch,
                 settings = current,
                 packs = packs,
                 onChange = model::change,

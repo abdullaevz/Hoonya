@@ -90,6 +90,7 @@ node --test app/src/test/js/links.test.mjs app/src/test/js/comics.test.mjs
 | `ProgressTest` | tərəqqi xətti |
 | `PageFailureTest` | səhifənin açılmama səbəbi |
 | `ComicLanguageTest` | komiksin dilinin tapılması |
+| `NoteTest` | hansı mesajın göstərilməsi, dayanan səhifədən geri yol |
 | `ReadingTest` | oxuma siyahısına nə düşür |
 | `StringsTest` | üç menyu dilində mətnlərin eyni olması |
 

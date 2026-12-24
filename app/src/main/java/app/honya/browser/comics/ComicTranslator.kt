@@ -94,22 +94,24 @@ class ComicTranslator(
     /**
      * Calls [onStep] after every balloon with the share of the part that is finished, and with the
      * new patch if there is one. A slow engine can so show each balloon as soon as it is ready.
+     * Returns the share of the balloons that somebody could translate.
      * While this part is translated, [next] is already read, so it does not have to wait for that.
      */
     suspend fun translate(
         part: PicturePart, next: PicturePart?, position: Position, origin: String, from: Language, to: Language, style: ReadingStyle,
         onStep: suspend (Double, PlacedPatch?) -> Unit,
-    ) {
+    ): Double {
         val scenes = pickForScenes()
         val engine = scenes?.let { "${it.choice} ${it.version}" } ?: translator.engine.name
         val key = Key(origin, part, from, to, style, engine)
         done.get(key)?.let { patches ->
             patches.forEach { onStep(1.0, it) }
-            return
+            return 1.0
         }
         val started = System.nanoTime()
         val early = takeReading(ReadKey(origin, part, from, style))
         var isComplete = true
+        var got = 1.0
         val patches = translator.ahead {
             val page = try {
                 early?.await() ?: read(part, origin, from, style, position::rank)
@@ -125,7 +127,15 @@ class ComicTranslator(
                 val lettering = Lettering(page, erasing, from, to, onStep)
                 if (scenes != null) isComplete = translateTogether(scenes, page, position, to, lettering)
                 // Balloon by balloon, all of them or those the engine for whole pages left out.
-                page.toTranslate.indices.forEach { i -> if (i !in lettering.finished) lettering.add(i, translator.translate(page.toTranslate[i].text, from, to)) }
+                var lost = 0
+                page.toTranslate.indices.forEach { i ->
+                    if (i !in lettering.finished) {
+                        val translation = translator.translate(page.toTranslate[i].text, from, to)
+                        if (translation == null) lost++
+                        lettering.add(i, translation)
+                    }
+                }
+                if (lost > 0) got = 1 - lost.toDouble() / page.toTranslate.size
                 erasing.forEach { it?.cancel() }
                 lettering.patches
             }.also {
@@ -136,7 +146,8 @@ class ComicTranslator(
             }
         }
         // A part that another engine had to finish is worth translating again next time.
-        if (if (scenes != null) isComplete else translator.engine.name == engine) done.put(key, patches)
+        if (got == 1.0 && if (scenes != null) isComplete else translator.engine.name == engine) done.put(key, patches)
+        return got
     }
 
     /** False when the engine could not translate every balloon. */

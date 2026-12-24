@@ -120,12 +120,15 @@ import app.honya.browser.browser.resolveAddress
 import app.honya.browser.data.Settings
 import app.honya.browser.engine.Rest
 import app.honya.browser.gemini.GeminiProblem
+import app.honya.browser.gemini.LimitKind
+import app.honya.browser.gemini.ModelSwitch
 import app.honya.browser.history.Reading
 import app.honya.browser.translate.Language
 import app.honya.browser.translate.PackState
 import app.honya.browser.translate.TranslatorChoice
 import java.util.Locale
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val MOST_ROWS = 8
@@ -137,6 +140,8 @@ fun BrowserScreen(
     bridge: PageBridge,
     resting: StateFlow<Rest?>,
     geminiProblem: StateFlow<GeminiProblem?>,
+    modelSwitch: StateFlow<ModelSwitch?>,
+    onSwitchSeen: () -> Unit,
     settings: Settings,
     packs: Map<Language, PackState>,
     onChange: ((Settings) -> Settings) -> Unit,
@@ -152,6 +157,7 @@ fun BrowserScreen(
     val trouble by bridge.trouble.collectAsStateWithLifecycle()
     val rest by resting.collectAsStateWithLifecycle()
     val problem by geminiProblem.collectAsStateWithLifecycle()
+    val switch by modelSwitch.collectAsStateWithLifecycle()
     val messages = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val removed = stringResource(R.string.history_removed)
@@ -164,8 +170,11 @@ fun BrowserScreen(
             TopBar(browser, status, settings, onSettings)
             if (browser.showsPage) {
                 ProgressLine(progress.takeIf { status is PageStatus.Translating }, browser.progress)
-                Notice(browser.canTranslate, status, trouble, rest, problem.takeIf { settings.translator == TranslatorChoice.Gemini }, packs, onDownload)
                 val failure = browser.failure
+                val isGemini = settings.translator == TranslatorChoice.Gemini
+                val note = noteOf(browser.canTranslate, status, trouble, rest, problem.takeIf { isGemini }, switch.takeIf { isGemini }, packs)
+                // A page that failed has a card of its own.
+                if (failure == null) Notice(note, packs, isGemini && note is Note.NeedsPacks, onDownload, onSwitchSeen)
                 if (failure == null) Page(browser, Modifier.weight(1f)) else FailedPage(failure, browser, Modifier.weight(1f))
             } else {
                 // Until the list is read, an empty one must not be claimed.
@@ -275,7 +284,13 @@ private fun FailedPage(failure: PageFailure, browser: BrowserController, modifie
     val colors = MaterialTheme.colorScheme
     val site = failure.url.toUri().host?.removePrefix("www.") ?: failure.url
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 110.dp)) {
-        MessageCard(R.drawable.ic_globe, stringResource(if (failure.problem == PageProblem.Offline) R.string.page_offline_title else R.string.page_failed_title)) {
+        val hasStopped = failure.problem == PageProblem.Crashed || failure.problem == PageProblem.OutOfMemory
+        val title = when {
+            hasStopped -> R.string.page_stopped_title
+            failure.problem == PageProblem.Offline -> R.string.page_offline_title
+            else -> R.string.page_failed_title
+        }
+        MessageCard(R.drawable.ic_globe, stringResource(title)) {
             Text(
                 when (failure.problem) {
                     PageProblem.Offline -> stringResource(R.string.page_offline)
@@ -284,6 +299,8 @@ private fun FailedPage(failure: PageFailure, browser: BrowserController, modifie
                     PageProblem.TooSlow -> stringResource(R.string.page_too_slow, site)
                     PageProblem.Insecure -> stringResource(R.string.page_insecure, site)
                     PageProblem.Other -> stringResource(R.string.page_failed, site)
+                    PageProblem.Crashed -> stringResource(R.string.page_crashed, site)
+                    PageProblem.OutOfMemory -> stringResource(R.string.page_out_of_memory)
                 },
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
@@ -293,11 +310,16 @@ private fun FailedPage(failure: PageFailure, browser: BrowserController, modifie
                 Text(stringResource(R.string.page_failed_ad), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({ browser.goBack() }) { Text(stringResource(R.string.back)) }
-                TextButton(browser::reload) { Text(stringResource(R.string.try_again)) }
+                if (hasStopped) {
+                    Button(browser::reload) { Text(stringResource(R.string.open_again)) }
+                    TextButton({ browser.goBack() }) { Text(stringResource(R.string.back)) }
+                } else {
+                    Button({ browser.goBack() }) { Text(stringResource(R.string.back)) }
+                    TextButton(browser::reload) { Text(stringResource(R.string.try_again)) }
+                }
             }
         }
-        Hint(failure.detail)
+        if (failure.detail.isNotEmpty()) Hint(failure.detail)
     }
 }
 
@@ -470,34 +492,23 @@ private fun PageMenu(browser: BrowserController, from: Language?, to: Language, 
     }
 }
 
-/** A card under the address bar, only when translation cannot run and the reader should know why. */
 @Composable
-private fun Notice(
-    canTranslate: Boolean,
-    status: PageStatus,
-    trouble: ComicTrouble?,
-    rest: Rest?,
-    problem: GeminiProblem?,
-    packs: Map<Language, PackState>,
-    onDownload: (Language) -> Unit,
-) {
-    val missing = (status as? PageStatus.NeedsPacks)?.languages.orEmpty()
-    val states = missing.map { packs[it] }
-    val text = when {
-        !canTranslate -> stringResource(R.string.webview_old)
-        PackState.NeedsWifi in states -> stringResource(R.string.pack_needs_wifi)
-        PackState.Failed in states -> stringResource(R.string.pack_failed)
-        missing.isNotEmpty() -> stringResource(R.string.need_packs, missing.joinToString { it.nativeName })
-        trouble != null -> stringResource(
-            when (trouble) {
+private fun textOf(note: Note): String {
+    val reason = when (note) {
+        Note.OldWebView -> stringResource(R.string.webview_old)
+        is Note.PacksNeedWifi -> stringResource(R.string.pack_needs_wifi_here)
+        is Note.PacksFailed -> stringResource(R.string.pack_failed)
+        is Note.NeedsPacks -> stringResource(R.string.need_packs, note.packs.joinToString { it.nativeName })
+        is Note.NoComic -> stringResource(
+            when (note.trouble) {
                 ComicTrouble.NotLoaded -> R.string.comics_not_loaded
                 ComicTrouble.NoLanguage -> R.string.comics_no_language
             },
         )
-        status is PageStatus.SameLanguage -> stringResource(R.string.same_language, status.language.nativeName)
-        status == PageStatus.Unsupported -> stringResource(R.string.unsupported_language)
-        status is PageStatus.Translating && problem != null -> stringResource(
-            when (problem) {
+        is Note.SameLanguage -> stringResource(R.string.same_language, note.language.nativeName)
+        Note.UnknownLanguage -> stringResource(R.string.unsupported_language)
+        is Note.GeminiFails -> stringResource(
+            when (note.problem) {
                 GeminiProblem.Key -> R.string.gemini_problem_key
                 GeminiProblem.Limit -> R.string.gemini_problem_limit
                 GeminiProblem.DayLimit -> R.string.gemini_problem_day_limit
@@ -505,15 +516,38 @@ private fun Notice(
                 GeminiProblem.Offline -> R.string.gemini_problem_offline
             },
         )
-        status is PageStatus.Translating && rest != null -> stringResource(
-            when (rest) {
+        is Note.HyRests -> stringResource(
+            when (note.rest) {
                 Rest.Hot -> R.string.rest_hot
                 Rest.LowBattery -> R.string.rest_battery
                 Rest.Broken -> R.string.rest_broken
             },
         )
-        else -> return
+        is Note.OtherModel -> stringResource(
+            when (note.switch.limit) {
+                LimitKind.Minute -> R.string.model_minute_used
+                LimitKind.Day -> R.string.model_day_used
+            },
+            note.switch.from.title, note.switch.to.title,
+        )
     }
+    if (note !is Note.GeminiFails && note !is Note.HyRests) return reason
+    val what = if (note.packs.isEmpty()) stringResource(R.string.mlkit_stands_in)
+    else stringResource(R.string.mlkit_needs_packs, note.packs.joinToString { it.nativeName })
+    return "$reason $what"
+}
+
+/**
+ * A card under the address bar, only when the reader should know something. With [mayPass] it waits a
+ * moment, because Gemini needs no pack for a comic and the page may turn out to be one.
+ */
+@Composable
+private fun Notice(note: Note?, packs: Map<Language, PackState>, mayPass: Boolean, onDownload: (Language) -> Unit, onSwitchSeen: () -> Unit) {
+    var hasWaited by remember(mayPass) { mutableStateOf(!mayPass) }
+    LaunchedEffect(mayPass) { if (mayPass) { delay(4000); hasWaited = true } }
+    val isInformation = note is Note.OtherModel
+    LaunchedEffect(note) { if (isInformation) { delay(8000); onSwitchSeen() } }
+    if (note == null || !hasWaited) return
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier
@@ -525,17 +559,20 @@ private fun Notice(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text,
+            textOf(note),
             Modifier.weight(1f).padding(vertical = 10.dp),
             color = colors.onTertiaryContainer,
             style = MaterialTheme.typography.bodyMedium,
         )
         when {
-            missing.isEmpty() -> Unit
-            PackState.Downloading in states ->
+            isInformation -> IconButton(onSwitchSeen) {
+                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close), Modifier.size(20.dp), colors.onTertiaryContainer)
+            }
+            note.packs.isEmpty() -> Unit
+            note.packs.any { packs[it] == PackState.Downloading } ->
                 CircularProgressIndicator(Modifier.padding(horizontal = 12.dp).size(20.dp), colors.onTertiaryContainer, strokeWidth = 2.dp)
 
-            else -> TextButton({ missing.forEach(onDownload) }, colors = ButtonDefaults.textButtonColors(contentColor = colors.onTertiaryContainer)) { Text(stringResource(R.string.download)) }
+            else -> TextButton({ note.packs.forEach(onDownload) }, colors = ButtonDefaults.textButtonColors(contentColor = colors.onTertiaryContainer)) { Text(stringResource(R.string.download)) }
         }
     }
 }

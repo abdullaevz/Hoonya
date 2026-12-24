@@ -49,7 +49,7 @@ const open = (pictures, answer, { flight = 1 } = {}) => {
   comics.start();
   const configure = (imgKey) => comics.configure({ img: true, imgKey, flight });
   configure('a');
-  return { asked, run, configure, count: () => comics.count(), settle: () => new Promise((done) => setImmediate(done)) };
+  return { asked, run, configure, again: () => comics.again(), count: () => comics.count(), settle: () => new Promise((done) => setImmediate(done)) };
 };
 
 test('a finished page fills the bar, also without any words', () => {
@@ -102,4 +102,18 @@ test('pictures the browser could not load are not finished', () => {
   page.run(1000);
   assert.deepEqual(page.count(), { done: 1, total: 3, pics: 1, trouble: 'load' });
   assert.equal(open([{ broken: true }, { broken: true }, { broken: true }], () => ({})).count().trouble, 'load');
+});
+
+test('only pages with gaps start over when a language pack arrives', () => {
+  let hasPack = false;
+  const page = open([{}, {}], (i) => (i || hasPack ? {} : { got: 0.25 }));
+  page.run(1000);
+  assert.deepEqual(page.count(), { done: 1.25, total: 2, pics: 2, trouble: '' });
+  page.run(1000000);
+  assert.equal(page.asked.length, 2);
+  hasPack = true;
+  page.again();
+  page.run(1000);
+  assert.deepEqual(page.asked.map((url) => url.slice(-5)), ['0.jpg', '1.jpg', '0.jpg'].map((name) => name.padStart(5, '/').slice(-5)));
+  assert.equal(page.count().done, 2);
 });

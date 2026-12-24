@@ -36,7 +36,7 @@ const createComics = (post, isGoingDown, onProgress) => {
     if (!isComic(img)) return;
     const ratio = img.naturalHeight / img.naturalWidth;
     const count = ratio <= 2 ? 1 : Math.ceil(ratio / PART_RATIO);
-    const parts = Array.from({ length: count }, (_, i) => ({ top: i / count, bottom: (i + 1) / count, asked: false, done: false, tries: 0, trouble: '' }));
+    const parts = Array.from({ length: count }, (_, i) => ({ top: i / count, bottom: (i + 1) / count, asked: false, done: false, tries: 0, trouble: '', got: 0 }));
     pages.set(img, { img, src: img.currentSrc, parts, layer: null });
     sizes.observe(img);
     onProgress();
@@ -274,6 +274,8 @@ const createComics = (post, isGoingDown, onProgress) => {
         }, RETRY_AFTER[part.tries++]);
       } else if (message.failed) part.trouble = 'load';
       else if (message.unknown) part.trouble = 'lang';
+      // Nobody could translate some of its balloons. It can be asked for again later, see [again].
+      else if (message.got < 1) { part.trouble = 'gap'; part.got = message.got; }
       else part.done = true;
       schedule();
     }
@@ -308,6 +310,19 @@ const createComics = (post, isGoingDown, onProgress) => {
     schedule();
   };
 
+  // A way to translate has come back. Only pages with gaps start over, the others keep their balloons.
+  const again = () => {
+    for (const page of pages.values()) {
+      if (!page.parts.some((part) => part.trouble === 'gap')) continue;
+      for (const request of [...active.values()]) if (request.page === page) stop(request);
+      if (page.layer) page.layer.remove();
+      page.layer = null;
+      page.parts.forEach((part) => { part.asked = false; part.done = false; part.tries = 0; part.trouble = ''; });
+    }
+    onProgress();
+    schedule();
+  };
+
   // Pictures the browser itself could not load, if they stand where the comic is.
   const broken = () => {
     const lost = [...document.images].filter((img) => img.complete && !img.naturalWidth && /^http/.test(img.currentSrc || img.src));
@@ -323,7 +338,7 @@ const createComics = (post, isGoingDown, onProgress) => {
     let done = 0;
     let total = 0;
     if (!cfg.img) return { done, total, pics: 0, trouble: '' };
-    const troubles = { load: broken(), lang: 0 };
+    const troubles = { load: broken(), lang: 0, gap: 0 };
     let isWaiting = false;
     let isShown = false;
     const shares = new Map([...active.values()].map((request) => [request.part, request.share]));
@@ -335,6 +350,7 @@ const createComics = (post, isGoingDown, onProgress) => {
         if (part.trouble) troubles[part.trouble]++;
         else if (!part.done) isWaiting = true;
         if (part.done) done++;
+        else if (part.trouble === 'gap') done += part.got;
         else done += Math.min(shares.get(part) || 0, 0.95);
       }
     }
@@ -353,5 +369,5 @@ const createComics = (post, isGoingDown, onProgress) => {
     scan(document);
   };
 
-  return { start, scan, configure, receive, count };
+  return { start, scan, configure, receive, again, count };
 };

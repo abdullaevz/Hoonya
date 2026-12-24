@@ -4,6 +4,16 @@
 
 Ən yeni versiya yuxarıdadır. Commit göstərilməyən versiyalar ayrıca saxlanmayıb, dəyişiklikləri növbəti commit-in içindədir.
 
+## 0.10.3
+
+*24 dekabr 2026*
+
+- Gemini və ya Hy-MT3 işləməyəndə ML Kit üçün dil paketi də yoxdursa, bildiriş ikisini də yazır və yükləməyi təklif edir. Əvvəl ML Kit-in tərcümə etdiyini yazırdı.
+- Heç kimin tərcümə edə bilmədiyi balonlar paket gələndən sonra yenidən yoxlanır. Hazır səhifələrə toxunulmur.
+- Gemini komiksi tərcümə edəndə paket istənilmir, mənbə dili əllə seçiləndə də.
+- Səhifə dayananda kart bunu və səbəbini yazır, yenidən açmaq və geri qayıtmaq olur. Əvvəl app səssizcə başlanğıc səhifəsinə qayıdırdı.
+- Seçilmiş Gemini modelinin limiti bitəndə qısa bildiriş hansı modelin tərcümə etdiyini yazır, hər model və limit üçün bir dəfə.
+
 ## 0.10.2
 
 *24 dekabr 2026*

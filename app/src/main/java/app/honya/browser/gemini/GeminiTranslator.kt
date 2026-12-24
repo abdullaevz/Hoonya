@@ -24,6 +24,9 @@ import java.util.TreeMap
 /** Why ML Kit is translating although Gemini was chosen. */
 enum class GeminiProblem { Key, Limit, DayLimit, Busy, Offline }
 
+/** The [limit] of the model that goes first is used up, and [to] translates in its place. */
+data class ModelSwitch(val from: GeminiModel, val to: GeminiModel, val limit: LimitKind)
+
 enum class KeyCheck { Works, Wrong, Offline }
 
 /** Where the time went for the last page: reading it, waiting for the first balloon, and for all of them. */
@@ -50,7 +53,17 @@ class GeminiTranslator(
     override val version get() = model.name
     override val pagesAtOnce = 6
 
+    private val _switch = MutableStateFlow<ModelSwitch?>(null)
+
+    /** Set once for each model and limit. A backup that was merely faster is no reason. */
+    val switch = _switch.asStateFlow()
+    private val told = mutableSetOf<Pair<GeminiModel, LimitKind>>()
+
     @Volatile var model = GeminiModel.Standard
+        set(value) {
+            if (field != value) _switch.value = null
+            field = value
+        }
 
     private val _problem = MutableStateFlow<GeminiProblem?>(null)
     val problem = _problem.asStateFlow()
@@ -80,6 +93,16 @@ class GeminiTranslator(
     fun reset() {
         quotas.values.forEach { it.forget() }
         _problem.value = null
+        _switch.value = null
+        synchronized(lock) { told.clear() }
+    }
+
+    fun dismissSwitch() { _switch.value = null }
+
+    /** [limit] is what kept the first model from translating these balloons, null when it was only slower. */
+    private fun noteLeader(first: GeminiModel, leader: GeminiModel, limit: LimitKind?) {
+        if (leader == first) _switch.value = null
+        else if (limit != null && synchronized(lock) { told.add(first to limit) }) _switch.value = ModelSwitch(first, leader, limit)
     }
 
     override fun forget() = synchronized(lock) {
@@ -200,11 +223,14 @@ class GeminiTranslator(
         var leader: GeminiModel? = null
         var problem: GeminiProblem? = null
         var patience = 0L
+        val first = model.order.first()
+        var usedUp: LimitKind? = null
 
         /** False when no model is free. */
         fun askNext(): Boolean {
             val now = clock()
             val next = model.order.firstOrNull { it !in tried && quotas.getValue(it).waitAt(now) == 0L } ?: return false
+            if (first !in tried) usedUp = quotas.getValue(first).limitAt(now)
             tried += next
             quotas.getValue(next).askedAt(now)
             patience = next.patience
@@ -245,6 +271,7 @@ class GeminiTranslator(
                     if (leader == null) {
                         leader = event.from
                         _problem.value = null
+                        noteLeader(first, event.from, usedUp)
                         // Two models in one page would mix two styles.
                         jobs.filterKeys { it != leader }.values.forEach { it.cancel() }
                         jobs.keys.retainAll { it == leader }
@@ -253,6 +280,7 @@ class GeminiTranslator(
                 }
                 is Event.End -> if (jobs.remove(event.from) != null) {
                     problem = event.problem ?: problem
+                    if (event.from == first && event.problem == GeminiProblem.Limit) usedUp = quotas.getValue(first).limitAt(clock())
                     if (leader == null && event.problem != null && jobs.isEmpty()) askNext()
                 }
             }
@@ -274,7 +302,7 @@ class GeminiTranslator(
         return when {
             reply == null -> GeminiProblem.Offline
             reply.status == 200 -> null
-            reply.status == 429 -> GeminiProblem.Limit.also { rest(ModelQuota.restAfterLimit(reply.body)) }
+            reply.status == 429 -> GeminiProblem.Limit.also { quota.restUntil(clock() + ModelQuota.restAfterLimit(reply.body), ModelQuota.limitIn(reply.body)) }
             isKeyRefused(reply) -> GeminiProblem.Key.also { rest(30_000) }
             // Google does not offer this model for this key.
             reply.status == 404 || reply.status == 400 -> GeminiProblem.Busy.also { rest(60 * ModelQuota.MINUTE) }

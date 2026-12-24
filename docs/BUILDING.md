@@ -90,6 +90,7 @@ node --test app/src/test/js/links.test.mjs app/src/test/js/comics.test.mjs
 | `ProgressTest` | the progress line |
 | `PageFailureTest` | why a page did not open |
 | `ComicLanguageTest` | which language a comic is in |
+| `NoteTest` | which message is shown, and the way back from a stopped page |
 | `ReadingTest` | what gets into the reading list |
 | `StringsTest` | that the three menu languages have the same texts |
 

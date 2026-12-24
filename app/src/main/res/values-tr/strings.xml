@@ -61,11 +61,11 @@
     <string name="gemini_key_wrong">Google bu anahtarı kabul etmedi.</string>
     <string name="gemini_key_offline">Google’a ulaşılamadı. Yeniden dene.</string>
     <string name="gemini_key_reset">Uygulamadaki anahtara dön</string>
-    <string name="gemini_problem_key">Google, Gemini anahtarını kabul etmiyor. ML Kit çeviriyor. Anahtarı ayarlardan değiştir.</string>
-    <string name="gemini_problem_limit">Gemini’nin dakikalık ücretsiz sınırı doldu. Yer açılana kadar ML Kit çeviriyor.</string>
-    <string name="gemini_problem_day_limit">Bugünkü ücretsiz Gemini hakkı doldu. Yerine ML Kit çeviriyor.</string>
-    <string name="gemini_problem_busy">Gemini şu an çok yoğun. Bu sırada ML Kit çeviriyor.</string>
-    <string name="gemini_problem_offline">Gemini’ye ulaşılamıyor. Bu sırada ML Kit çeviriyor.</string>
+    <string name="gemini_problem_key">Google, Gemini anahtarını kabul etmiyor. Ayarlardan değiştir.</string>
+    <string name="gemini_problem_limit">Gemini’nin dakikalık ücretsiz sınırı doldu.</string>
+    <string name="gemini_problem_day_limit">Bugünkü ücretsiz Gemini hakkı doldu.</string>
+    <string name="gemini_problem_busy">Gemini şu an çok yoğun.</string>
+    <string name="gemini_problem_offline">Gemini’ye ulaşılamıyor.</string>
 
     <string name="packs">Dil paketleri</string>
     <string name="packs_note">Google ML Kit için gerekir. Her paket yaklaşık 30 MB, bir kez indirilir.</string>
@@ -86,9 +86,9 @@
     <string name="translation_running">Sayfa çevriliyor</string>
     <string name="translation_done">Çeviri bitti</string>
     <string name="page_loading">Sayfa açılıyor</string>
-    <string name="rest_hot">Telefon ısındı, Hy-MT3 dinleniyor. Dil paketleri hazırsa yerine ML Kit çeviriyor.</string>
-    <string name="rest_battery">Pil az, Hy-MT3 dinleniyor. Dil paketleri hazırsa yerine ML Kit çeviriyor.</string>
-    <string name="rest_broken">Hy-MT3 başlatılamadı. Dil paketleri hazırsa yerine ML Kit çeviriyor.</string>
+    <string name="rest_hot">Telefon ısındı, Hy-MT3 dinleniyor.</string>
+    <string name="rest_battery">Pil az, Hy-MT3 dinleniyor.</string>
+    <string name="rest_broken">Hy-MT3 başlatılamadı.</string>
     <string name="hy_absent">İndirilmedi, %1$s</string>
     <string name="hy_downloading">İndiriliyor, %2$s dosyanın %%%1$d kadarı</string>
     <string name="hy_waiting">Ağ bekleniyor</string>
@@ -179,4 +179,15 @@
     <string name="webview_old">Sayfaları çevirmek için Play Store’dan Android System WebView’u güncelle.</string>
     <string name="no_downloads">Hoonya henüz dosya indiremiyor. “Başka tarayıcıda aç” seçeneğini kullan.</string>
     <string name="no_app">Bu bağlantıyı açabilecek uygulama yok.</string>
+
+    <string name="mlkit_stands_in">Bu sırada ML Kit çeviriyor.</string>
+    <string name="mlkit_needs_packs">Devam etmek için dil paketi gerekiyor: %1$s</string>
+    <string name="model_minute_used">%1$s için dakikalık sınır doldu. %2$s çeviriyor.</string>
+    <string name="model_day_used">%1$s için günlük sınır doldu. %2$s çeviriyor.</string>
+    <string name="pack_needs_wifi_here">Paket Wi-Fi bekliyor. Bir ağa bağlan veya ayarlardan mobil veriye izin ver.</string>
+    <string name="page_stopped_title">Sayfa durdu</string>
+    <string name="page_crashed">%1$s sayfasında bir sorun oluştu. Yine durursa başka bir sayfa dene.</string>
+    <string name="page_out_of_memory">Telefonun belleği yetmedi, Android sayfayı kapattı. Diğer uygulamaları kapatmak işe yarayabilir.</string>
+    <string name="open_again">Yeniden aç</string>
+    <string name="close">Kapat</string>
 </resources>

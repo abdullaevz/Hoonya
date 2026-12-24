@@ -60,6 +60,10 @@ class BrowserController(private val activity: Activity, private val bridge: Page
     var isReadingOn by mutableStateOf(false)
         private set
     private var travelled = 0
+    private val trail = BackTrail()
+
+    /** The next page comes from [trail]. What the WebView visited since lies ahead of it, not behind. */
+    private var startsHistory = false
 
     val canTranslate = bridgeSupported()
 
@@ -77,11 +81,15 @@ class BrowserController(private val activity: Activity, private val bridge: Page
     fun goBack(): Boolean {
         when {
             !showsPage -> return false
-            webView.canGoBack() -> {
+            created?.canGoBack() == true -> {
                 isLeavingFailure = true
                 webView.goBack()
             }
-            else -> goToStart()
+            // Pages from before the WebView was lost.
+            else -> trail.takeLast()?.let { before ->
+                open(before)
+                startsHistory = true
+            } ?: goToStart()
         }
         return true
     }
@@ -93,20 +101,23 @@ class BrowserController(private val activity: Activity, private val bridge: Page
 
     fun reload() {
         isLeavingFailure = true
-        webView.reload()
+        // After the page has stopped there is a new WebView, which has nothing to reload yet.
+        if (created?.url == null) webView.loadUrl(url ?: return) else webView.reload()
     }
 
-    fun stop() = webView.stopLoading()
+    fun stop() { created?.stopLoading() }
 
     fun goToStart() {
         history.onLeft()
+        trail.clear()
+        startsHistory = false
         showsPage = false
         failure = null
         created?.stopLoading()
         created?.onPause()
     }
 
-    fun onResume() { if (showsPage) webView.onResume() }
+    fun onResume() { if (showsPage) created?.onResume() }
     fun onPause() { created?.onPause() }
 
     fun share() {
@@ -124,6 +135,7 @@ class BrowserController(private val activity: Activity, private val bridge: Page
         CookieManager.getInstance().flush()
         WebStorage.getInstance().deleteAllData()
         destroy()
+        trail.clear()
         webView.clearCache(true)
         showsPage = false
         failure = null
@@ -228,15 +240,26 @@ class BrowserController(private val activity: Activity, private val bridge: Page
             this@BrowserController.url = url
             canGoForward = view.canGoForward()
             history.onAddress(url)
+            if (startsHistory) view.clearHistory()
+            startsHistory = false
+            val list = view.copyBackForwardList()
+            trail.onVisited((0..list.currentIndex).map { list.getItemAtIndex(it).url })
         }
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             val last = url
             destroy()
-            // Loading a page that crashes the renderer again would loop, so leave that to the reader.
-            showsPage = false
-            failure = null
+            trail.onLost(last)
+            canGoForward = false
+            isLeavingFailure = false
+            isReadingOn = false
+            progress = 100
             url = last
+            // Loading a page that crashes the renderer again would loop, so that is left to the reader.
+            // On the start page nothing is lost, and a page that had failed before still says why.
+            if (showsPage && last != null && failure == null) {
+                failure = PageFailure(last, if (detail.didCrash()) PageProblem.Crashed else PageProblem.OutOfMemory, "")
+            }
             return true
         }
 
